@@ -22,7 +22,8 @@ import {
   X,
   ChevronDown,
   Shield,
-  FileText
+  FileText,
+  FolderOpen
 } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
@@ -41,14 +42,19 @@ export default function Layout({ children, currentPageName }) {
   const isAdmin = user?.role === 'admin';
 
   const navigation = [
-    { name: 'Inicio', page: 'Home', icon: Home, adminOnly: false },
-    { name: 'Documentos', page: 'Documents', icon: FileText, adminOnly: false },
+    { name: 'Inicio', page: 'Home', icon: Home, adminOnly: false, hideForAdmin: true },
+    { name: 'Solicitudes', page: 'Requests', icon: FileText, adminOnly: false },
+    { name: 'Documentos', page: 'Documents', icon: FolderOpen, adminOnly: false },
     { name: 'Dashboard', page: 'AdminDashboard', icon: LayoutDashboard, adminOnly: true },
     { name: 'Capacitaciones', page: 'ManageTrainings', icon: Video, adminOnly: true },
     { name: 'Empleados', page: 'ManageUsers', icon: Users, adminOnly: true },
   ];
 
-  const filteredNav = navigation.filter(item => !item.adminOnly || isAdmin);
+  const filteredNav = navigation.filter(item => {
+    if (item.adminOnly && !isAdmin) return false;
+    if (item.hideForAdmin && isAdmin) return false;
+    return true;
+  });
 
   const handleLogout = async () => {
     await base44.auth.logout();

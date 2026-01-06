@@ -25,12 +25,14 @@ export default function Home() {
   useEffect(() => {
     const loadUser = async () => {
       const currentUser = await base44.auth.me();
-      setUser(currentUser);
       
       // Redirigir a AdminDashboard si es RRHH (admin)
       if (currentUser?.role === 'admin') {
         window.location.href = createPageUrl('AdminDashboard');
+        return;
       }
+      
+      setUser(currentUser);
     };
     loadUser();
   }, []);
