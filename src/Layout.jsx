@@ -1,0 +1,189 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { 
+  GraduationCap, 
+  Home, 
+  LayoutDashboard, 
+  Video, 
+  Users, 
+  User,
+  LogOut,
+  Menu,
+  X,
+  ChevronDown,
+  Shield
+} from 'lucide-react';
+import { cn } from "@/lib/utils";
+
+export default function Layout({ children, currentPageName }) {
+  const [user, setUser] = useState(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const loadUser = async () => {
+      const currentUser = await base44.auth.me();
+      setUser(currentUser);
+    };
+    loadUser();
+  }, []);
+
+  const isAdmin = user?.role === 'admin';
+
+  const navigation = [
+    { name: 'Inicio', page: 'Home', icon: Home, adminOnly: false },
+    { name: 'Dashboard', page: 'AdminDashboard', icon: LayoutDashboard, adminOnly: true },
+    { name: 'Capacitaciones', page: 'ManageTrainings', icon: Video, adminOnly: true },
+    { name: 'Empleados', page: 'ManageUsers', icon: Users, adminOnly: true },
+  ];
+
+  const filteredNav = navigation.filter(item => !item.adminOnly || isAdmin);
+
+  const handleLogout = async () => {
+    await base44.auth.logout();
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      {/* Header */}
+      <header className="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            {/* Logo */}
+            <Link to={createPageUrl('Home')} className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center">
+                <GraduationCap className="w-6 h-6 text-white" />
+              </div>
+              <div className="hidden sm:block">
+                <h1 className="text-lg font-bold text-slate-900">CapacitaRH</h1>
+                <p className="text-xs text-slate-500">Sistema de Capacitaciones</p>
+              </div>
+            </Link>
+
+            {/* Desktop Navigation */}
+            <nav className="hidden md:flex items-center gap-1">
+              {filteredNav.map((item) => {
+                const Icon = item.icon;
+                const isActive = currentPageName === item.page;
+                return (
+                  <Link key={item.page} to={createPageUrl(item.page)}>
+                    <Button
+                      variant={isActive ? "secondary" : "ghost"}
+                      className={cn(
+                        "gap-2",
+                        isActive && "bg-slate-100"
+                      )}
+                    >
+                      <Icon className="w-4 h-4" />
+                      {item.name}
+                    </Button>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* User Menu */}
+            <div className="flex items-center gap-3">
+              {isAdmin && (
+                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-medium">
+                  <Shield className="w-3 h-3" />
+                  Admin
+                </span>
+              )}
+              
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="gap-2">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center">
+                      <User className="w-4 h-4 text-slate-500" />
+                    </div>
+                    <span className="hidden sm:inline">{user?.full_name?.split(' ')[0]}</span>
+                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <div className="px-3 py-2">
+                    <p className="font-medium text-slate-900">{user?.full_name}</p>
+                    <p className="text-xs text-slate-500">{user?.email}</p>
+                    <p className="text-xs text-slate-500 capitalize mt-1">
+                      {user?.department || 'Sin departamento'}
+                    </p>
+                  </div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout} className="text-red-600 cursor-pointer">
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Cerrar sesión
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* Mobile menu button */}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="md:hidden"
+                onClick={() => setIsMenuOpen(!isMenuOpen)}
+              >
+                {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Navigation */}
+        {isMenuOpen && (
+          <div className="md:hidden border-t border-slate-200 bg-white">
+            <nav className="px-4 py-3 space-y-1">
+              {filteredNav.map((item) => {
+                const Icon = item.icon;
+                const isActive = currentPageName === item.page;
+                return (
+                  <Link 
+                    key={item.page} 
+                    to={createPageUrl(item.page)}
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    <Button
+                      variant={isActive ? "secondary" : "ghost"}
+                      className={cn(
+                        "w-full justify-start gap-2",
+                        isActive && "bg-slate-100"
+                      )}
+                    >
+                      <Icon className="w-4 h-4" />
+                      {item.name}
+                    </Button>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        )}
+      </header>
+
+      {/* Main Content */}
+      <main>
+        {children}
+      </main>
+
+      {/* Footer */}
+      <footer className="mt-auto py-6 border-t border-slate-200 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
+            <p>© {new Date().getFullYear()} CapacitaRH - Sistema de Gestión de Capacitaciones ISO 9001</p>
+            <p>Recursos Humanos</p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

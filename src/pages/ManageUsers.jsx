@@ -1,0 +1,340 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { 
+  UserPlus, 
+  Pencil, 
+  Search,
+  User,
+  AlertCircle,
+  Building2,
+  Mail
+} from 'lucide-react';
+import { toast } from 'sonner';
+
+export default function ManageUsers() {
+  const [user, setUser] = useState(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRole, setInviteRole] = useState('user');
+  const queryClient = useQueryClient();
+
+  const [formData, setFormData] = useState({
+    department: '',
+    position: '',
+    employee_id: ''
+  });
+
+  useEffect(() => {
+    const loadUser = async () => {
+      const currentUser = await base44.auth.me();
+      setUser(currentUser);
+    };
+    loadUser();
+  }, []);
+
+  const { data: users = [], isLoading } = useQuery({
+    queryKey: ['users'],
+    queryFn: () => base44.entities.User.list('-created_date')
+  });
+
+  const updateUserMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.User.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['users']);
+      toast.success('Usuario actualizado');
+      setIsDialogOpen(false);
+      setEditingUser(null);
+    }
+  });
+
+  const inviteUserMutation = useMutation({
+    mutationFn: async ({ email, role }) => {
+      await base44.users.inviteUser(email, role);
+    },
+    onSuccess: () => {
+      toast.success('Invitación enviada exitosamente');
+      setInviteEmail('');
+      setInviteRole('user');
+      queryClient.invalidateQueries(['users']);
+    },
+    onError: (error) => {
+      toast.error('Error al enviar invitación');
+    }
+  });
+
+  const handleEdit = (targetUser) => {
+    setEditingUser(targetUser);
+    setFormData({
+      department: targetUser.department || '',
+      position: targetUser.position || '',
+      employee_id: targetUser.employee_id || ''
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (editingUser) {
+      updateUserMutation.mutate({ 
+        id: editingUser.id, 
+        data: formData 
+      });
+    }
+  };
+
+  const handleInvite = (e) => {
+    e.preventDefault();
+    if (inviteEmail) {
+      inviteUserMutation.mutate({ email: inviteEmail, role: inviteRole });
+    }
+  };
+
+  const filteredUsers = users.filter(u => 
+    u.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    u.email?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  if (user?.role !== 'admin') {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="py-8 text-center">
+            <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
+            <h2 className="text-xl font-semibold mb-2">Acceso restringido</h2>
+            <p className="text-slate-500">Solo los administradores pueden gestionar usuarios.</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-slate-900">Gestión de Empleados</h1>
+            <p className="text-slate-500 mt-1">Administrar usuarios y asignar departamentos</p>
+          </div>
+        </div>
+
+        {/* Invite Card */}
+        <Card className="mb-6 border-0 shadow-sm">
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <UserPlus className="w-5 h-5 text-blue-600" />
+              Invitar nuevo empleado
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleInvite} className="flex flex-col md:flex-row gap-4">
+              <div className="flex-1">
+                <Input
+                  type="email"
+                  placeholder="correo@empresa.com"
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  required
+                />
+              </div>
+              <Select value={inviteRole} onValueChange={setInviteRole}>
+                <SelectTrigger className="w-full md:w-48">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="user">Empleado</SelectItem>
+                  <SelectItem value="admin">Administrador</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button type="submit" className="bg-blue-600 hover:bg-blue-700">
+                <Mail className="w-4 h-4 mr-2" />
+                Enviar invitación
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        {/* Search */}
+        <Card className="mb-6 border-0 shadow-sm">
+          <CardContent className="py-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Input
+                placeholder="Buscar por nombre o email..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Users Table */}
+        <Card className="border-0 shadow-lg">
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-slate-50">
+                  <TableHead>Empleado</TableHead>
+                  <TableHead>Departamento</TableHead>
+                  <TableHead>Cargo</TableHead>
+                  <TableHead>ID Empleado</TableHead>
+                  <TableHead>Rol</TableHead>
+                  <TableHead className="text-right">Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredUsers.map((u) => (
+                  <TableRow key={u.id} className="hover:bg-slate-50/50">
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center">
+                          <User className="w-5 h-5 text-slate-500" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-slate-900">{u.full_name || 'Sin nombre'}</p>
+                          <p className="text-xs text-slate-500">{u.email}</p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {u.department ? (
+                        <Badge variant="outline" className="capitalize">
+                          <Building2 className="w-3 h-3 mr-1" />
+                          {u.department}
+                        </Badge>
+                      ) : (
+                        <span className="text-slate-400 text-sm">Sin asignar</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-slate-600">{u.position || '-'}</span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-slate-600 font-mono text-sm">{u.employee_id || '-'}</span>
+                    </TableCell>
+                    <TableCell>
+                      <Badge className={u.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-700'}>
+                        {u.role === 'admin' ? 'Admin' : 'Usuario'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleEdit(u)}
+                      >
+                        <Pencil className="w-4 h-4 mr-1" />
+                        Editar
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {filteredUsers.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-12 text-slate-500">
+                      No se encontraron usuarios.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+
+        {/* Edit Dialog */}
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Editar información del empleado</DialogTitle>
+            </DialogHeader>
+            {editingUser && (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="p-3 bg-slate-50 rounded-lg">
+                  <p className="font-medium">{editingUser.full_name}</p>
+                  <p className="text-sm text-slate-500">{editingUser.email}</p>
+                </div>
+
+                <div>
+                  <Label>Departamento</Label>
+                  <Select
+                    value={formData.department}
+                    onValueChange={(value) => setFormData({ ...formData, department: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Seleccionar departamento" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="administrativo">Administrativo</SelectItem>
+                      <SelectItem value="operativo">Operativo</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label htmlFor="position">Cargo</Label>
+                  <Input
+                    id="position"
+                    value={formData.position}
+                    onChange={(e) => setFormData({ ...formData, position: e.target.value })}
+                    placeholder="Ej: Analista de RRHH"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="employee_id">ID de empleado</Label>
+                  <Input
+                    id="employee_id"
+                    value={formData.employee_id}
+                    onChange={(e) => setFormData({ ...formData, employee_id: e.target.value })}
+                    placeholder="Ej: EMP-001"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-4">
+                  <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                    Cancelar
+                  </Button>
+                  <Button type="submit" className="bg-blue-600 hover:bg-blue-700">
+                    Guardar cambios
+                  </Button>
+                </div>
+              </form>
+            )}
+          </DialogContent>
+        </Dialog>
+      </div>
+    </div>
+  );
+}
