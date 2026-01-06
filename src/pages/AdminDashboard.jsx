@@ -160,18 +160,20 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900">Panel de Control</h1>
-            <p className="text-slate-500 mt-1">Gestión y seguimiento de capacitaciones</p>
+            <h1 className="text-3xl font-bold text-slate-900">Panel de Control RRHH</h1>
+            <p className="text-slate-600 mt-1">Gestión y seguimiento de capacitaciones corporativas</p>
           </div>
-          <Button onClick={handleExportReport} variant="outline" className="gap-2">
-            <Download className="w-4 h-4" />
-            Exportar reporte
-          </Button>
+          <div className="flex items-center gap-3">
+            <Button onClick={handleExportReport} variant="outline" className="gap-2">
+              <Download className="w-4 h-4" />
+              Exportar reporte
+            </Button>
+          </div>
         </div>
 
         {/* Stats */}

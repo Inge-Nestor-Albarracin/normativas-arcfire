@@ -12,16 +12,12 @@ import {
   Clock, 
   Trophy,
   ChevronRight,
-  Sparkles,
-  Users,
-  TrendingUp,
-  BarChart3
+  Sparkles
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import TrainingCard from '@/components/training/TrainingCard';
 import StatsCard from '@/components/dashboard/StatsCard';
-import UserProgressTable from '@/components/dashboard/UserProgressTable';
 
 export default function Home() {
   const [user, setUser] = useState(null);
@@ -30,42 +26,31 @@ export default function Home() {
     const loadUser = async () => {
       const currentUser = await base44.auth.me();
       setUser(currentUser);
+      
+      // Redirigir a AdminDashboard si es RRHH (admin)
+      if (currentUser?.role === 'admin') {
+        window.location.href = createPageUrl('AdminDashboard');
+      }
     };
     loadUser();
   }, []);
 
-  const isRRHH = user?.role === 'admin';
-
   const { data: trainings = [], isLoading: loadingTrainings } = useQuery({
     queryKey: ['trainings', user?.department],
-    queryFn: () => isRRHH 
-      ? base44.entities.Training.filter({ is_active: true })
-      : base44.entities.Training.filter({
-          is_active: true,
-          $or: [
-            { target_audience: user?.department },
-            { target_audience: 'todos' }
-          ]
-        }),
+    queryFn: () => base44.entities.Training.filter({
+      is_active: true,
+      $or: [
+        { target_audience: user?.department },
+        { target_audience: 'todos' }
+      ]
+    }),
     enabled: !!user
-  });
-
-  const { data: allUsers = [] } = useQuery({
-    queryKey: ['users'],
-    queryFn: () => base44.entities.User.list(),
-    enabled: isRRHH
-  });
-
-  const { data: allProgress = [] } = useQuery({
-    queryKey: ['allProgress'],
-    queryFn: () => base44.entities.UserProgress.list(),
-    enabled: isRRHH
   });
 
   const { data: progress = [] } = useQuery({
     queryKey: ['progress', user?.email],
     queryFn: () => base44.entities.UserProgress.filter({ user_email: user?.email }),
-    enabled: !!user?.email && !isRRHH
+    enabled: !!user?.email
   });
 
   const getProgressForTraining = (trainingId) => {
@@ -94,127 +79,13 @@ export default function Home() {
   if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-900"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
       </div>
     );
   }
 
-  // Vista para RRHH (Admin)
-  if (isRRHH) {
-    const totalUsers = allUsers.length;
-    const totalTrainings = trainings.length;
-    const usersWithFullCompletion = allUsers.filter(u => {
-      const userProgress = allProgress.filter(p => p.user_email === u.email);
-      const completed = userProgress.filter(p => p.fully_completed).length;
-      return completed === totalTrainings && totalTrainings > 0;
-    }).length;
-    const totalCompletions = allProgress.filter(p => p.fully_completed).length;
-    const expectedCompletions = totalUsers * totalTrainings;
-    const globalCompletionRate = expectedCompletions > 0 
-      ? Math.round((totalCompletions / expectedCompletions) * 100) 
-      : 0;
-
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {/* Header */}
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900">Panel de Recursos Humanos</h1>
-            <p className="text-gray-600 mt-1">Gestión y seguimiento de capacitaciones del personal</p>
-          </div>
-
-          {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-            <StatsCard
-              title="Empleados"
-              value={totalUsers}
-              icon={Users}
-              color="slate"
-            />
-            <StatsCard
-              title="Capacitaciones"
-              value={totalTrainings}
-              icon={GraduationCap}
-              color="blue"
-            />
-            <StatsCard
-              title="Cumplimiento"
-              value={`${globalCompletionRate}%`}
-              icon={TrendingUp}
-              color="emerald"
-            />
-            <StatsCard
-              title="Al día"
-              value={usersWithFullCompletion}
-              subtitle={`de ${totalUsers} empleados`}
-              icon={CheckCircle2}
-              color="blue"
-            />
-          </div>
-
-          {/* Quick Actions */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-            <Link to={createPageUrl('ManageTrainings')}>
-              <Card className="hover:shadow-md transition-shadow cursor-pointer">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="font-semibold text-gray-900 mb-1">Gestionar Capacitaciones</h3>
-                      <p className="text-sm text-gray-600">Agregar, editar o eliminar videos y formularios</p>
-                    </div>
-                    <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center">
-                      <GraduationCap className="w-6 h-6 text-blue-900" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-
-            <Link to={createPageUrl('Documents')}>
-              <Card className="hover:shadow-md transition-shadow cursor-pointer">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="font-semibold text-gray-900 mb-1">Documentación</h3>
-                      <p className="text-sm text-gray-600">Subir y gestionar documentos RRHH</p>
-                    </div>
-                    <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center">
-                      <BarChart3 className="w-6 h-6 text-blue-900" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          </div>
-
-          {/* Progress Table */}
-          <Card className="shadow-sm">
-            <CardHeader>
-              <CardTitle>Progreso del Personal</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <UserProgressTable
-                users={allUsers}
-                trainings={trainings}
-                progressData={allProgress}
-                onSendReminder={async (targetUser) => {
-                  await base44.integrations.Core.SendEmail({
-                    to: targetUser.email,
-                    subject: 'Recordatorio: Capacitaciones pendientes',
-                    body: `Hola ${targetUser.full_name}, tienes capacitaciones pendientes por completar.`
-                  });
-                }}
-              />
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
-  // Vista para Empleados
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
@@ -237,19 +108,19 @@ export default function Home() {
         </div>
 
         {/* Progress Overview */}
-        <Card className="mb-8 shadow-md bg-blue-900 text-white overflow-hidden">
+        <Card className="mb-8 border-0 shadow-lg bg-gradient-to-r from-slate-800 to-slate-900 text-white overflow-hidden">
           <CardContent className="p-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-2">
-                  <Trophy className="w-5 h-5 text-yellow-400" />
+                  <Trophy className="w-5 h-5 text-yellow-300" />
                   <span className="text-blue-100 text-sm font-medium">Tu progreso general</span>
                 </div>
                 <div className="flex items-end gap-3 mb-4">
                   <span className="text-5xl font-bold">{completionPercentage}%</span>
-                  <span className="text-blue-100 mb-1">completado</span>
+                  <span className="text-blue-200 mb-1">completado</span>
                 </div>
-                <Progress value={completionPercentage} className="h-3 bg-blue-800" />
+                <Progress value={completionPercentage} className="h-3 bg-white/20" />
                 <div className="flex items-center gap-6 mt-4 text-sm">
                   <span className="flex items-center gap-1">
                     <CheckCircle2 className="w-4 h-4 text-emerald-300" />
@@ -274,7 +145,7 @@ export default function Home() {
                 </div>
               ) : pendingTrainings.length > 0 && (
                 <Link to={createPageUrl(`TrainingDetail?id=${pendingTrainings[0].id}`)}>
-                  <Button className="bg-white text-blue-900 hover:bg-blue-50 shadow-lg">
+                  <Button className="bg-white text-slate-800 hover:bg-slate-50 shadow-lg">
                     Continuar aprendiendo
                     <ChevronRight className="w-4 h-4 ml-1" />
                   </Button>
@@ -290,7 +161,7 @@ export default function Home() {
             title="Total"
             value={stats.total}
             icon={GraduationCap}
-            color="blue"
+            color="slate"
           />
           <StatsCard
             title="Completados"
@@ -308,20 +179,20 @@ export default function Home() {
             title="Pendientes"
             value={stats.pending}
             icon={PlayCircle}
-            color="slate"
+            color="red"
           />
         </div>
 
         {/* Trainings Tabs */}
         <Tabs defaultValue="pending" className="space-y-6">
-          <TabsList className="bg-white border border-gray-200 p-1 rounded-lg">
-            <TabsTrigger value="pending" className="rounded-md data-[state=active]:bg-blue-900 data-[state=active]:text-white">
+          <TabsList className="bg-white border border-slate-200 p-1 rounded-xl">
+            <TabsTrigger value="pending" className="rounded-lg data-[state=active]:bg-slate-900 data-[state=active]:text-white">
               Pendientes ({pendingTrainings.length})
             </TabsTrigger>
-            <TabsTrigger value="completed" className="rounded-md data-[state=active]:bg-blue-900 data-[state=active]:text-white">
+            <TabsTrigger value="completed" className="rounded-lg data-[state=active]:bg-slate-900 data-[state=active]:text-white">
               Completados ({completedTrainings.length})
             </TabsTrigger>
-            <TabsTrigger value="all" className="rounded-md data-[state=active]:bg-blue-900 data-[state=active]:text-white">
+            <TabsTrigger value="all" className="rounded-lg data-[state=active]:bg-slate-900 data-[state=active]:text-white">
               Todos ({trainings.length})
             </TabsTrigger>
           </TabsList>

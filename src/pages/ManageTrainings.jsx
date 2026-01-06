@@ -176,20 +176,20 @@ export default function ManageTrainings() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-bold text-slate-900">Gestión de Capacitaciones</h1>
-            <p className="text-slate-500 mt-1">Crear, editar y administrar contenido formativo</p>
+            <p className="text-slate-600 mt-1">Crear, editar y administrar contenido formativo</p>
           </div>
           <Dialog open={isDialogOpen} onOpenChange={(open) => {
             setIsDialogOpen(open);
             if (!open) resetForm();
           }}>
             <DialogTrigger asChild>
-              <Button className="gap-2 bg-blue-600 hover:bg-blue-700">
+              <Button className="gap-2 bg-slate-800 hover:bg-slate-900">
                 <Plus className="w-4 h-4" />
                 Nueva capacitación
               </Button>
@@ -357,7 +357,7 @@ export default function ManageTrainings() {
                   <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                     Cancelar
                   </Button>
-                  <Button type="submit" className="bg-blue-600 hover:bg-blue-700">
+                  <Button type="submit" className="bg-slate-800 hover:bg-slate-900">
                     {editingTraining ? 'Guardar cambios' : 'Crear capacitación'}
                   </Button>
                 </div>
