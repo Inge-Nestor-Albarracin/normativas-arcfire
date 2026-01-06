@@ -41,7 +41,8 @@ export default function Layout({ children, currentPageName }) {
 
   const navigation = [
     { name: 'Inicio', page: 'Home', icon: Home, adminOnly: false },
-    { name: 'Dashboard', page: 'AdminDashboard', icon: LayoutDashboard, adminOnly: true },
+    { name: 'Documentos', page: 'Documents', icon: LayoutDashboard, adminOnly: false },
+    { name: 'Reportes', page: 'AdminDashboard', icon: LayoutDashboard, adminOnly: true },
     { name: 'Capacitaciones', page: 'ManageTrainings', icon: Video, adminOnly: true },
     { name: 'Empleados', page: 'ManageUsers', icon: Users, adminOnly: true },
   ];
@@ -53,19 +54,19 @@ export default function Layout({ children, currentPageName }) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
+      <header className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
             <Link to={createPageUrl('Home')} className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-blue-900 flex items-center justify-center">
                 <GraduationCap className="w-6 h-6 text-white" />
               </div>
               <div className="hidden sm:block">
-                <h1 className="text-lg font-bold text-slate-900">CapacitaRH</h1>
-                <p className="text-xs text-slate-500">Sistema de Capacitaciones</p>
+                <h1 className="text-lg font-bold text-gray-900">CapacitaRH</h1>
+                <p className="text-xs text-gray-600">Sistema de Capacitaciones</p>
               </div>
             </Link>
 
@@ -77,10 +78,10 @@ export default function Layout({ children, currentPageName }) {
                 return (
                   <Link key={item.page} to={createPageUrl(item.page)}>
                     <Button
-                      variant={isActive ? "secondary" : "ghost"}
+                      variant={isActive ? "default" : "ghost"}
                       className={cn(
                         "gap-2",
-                        isActive && "bg-slate-100"
+                        isActive && "bg-blue-900 text-white hover:bg-blue-800"
                       )}
                     >
                       <Icon className="w-4 h-4" />
@@ -94,27 +95,27 @@ export default function Layout({ children, currentPageName }) {
             {/* User Menu */}
             <div className="flex items-center gap-3">
               {isAdmin && (
-                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-medium">
+                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-900 rounded-full text-xs font-medium">
                   <Shield className="w-3 h-3" />
-                  Admin
+                  RRHH
                 </span>
               )}
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="gap-2">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center">
-                      <User className="w-4 h-4 text-slate-500" />
+                    <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
+                      <User className="w-4 h-4 text-gray-600" />
                     </div>
                     <span className="hidden sm:inline">{user?.full_name?.split(' ')[0]}</span>
-                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                    <ChevronDown className="w-4 h-4 text-gray-400" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                   <div className="px-3 py-2">
-                    <p className="font-medium text-slate-900">{user?.full_name}</p>
-                    <p className="text-xs text-slate-500">{user?.email}</p>
-                    <p className="text-xs text-slate-500 capitalize mt-1">
+                    <p className="font-medium text-gray-900">{user?.full_name}</p>
+                    <p className="text-xs text-gray-600">{user?.email}</p>
+                    <p className="text-xs text-gray-600 capitalize mt-1">
                       {user?.department || 'Sin departamento'}
                     </p>
                   </div>
@@ -141,7 +142,7 @@ export default function Layout({ children, currentPageName }) {
 
         {/* Mobile Navigation */}
         {isMenuOpen && (
-          <div className="md:hidden border-t border-slate-200 bg-white">
+          <div className="md:hidden border-t border-gray-200 bg-white">
             <nav className="px-4 py-3 space-y-1">
               {filteredNav.map((item) => {
                 const Icon = item.icon;
@@ -153,10 +154,10 @@ export default function Layout({ children, currentPageName }) {
                     onClick={() => setIsMenuOpen(false)}
                   >
                     <Button
-                      variant={isActive ? "secondary" : "ghost"}
+                      variant={isActive ? "default" : "ghost"}
                       className={cn(
                         "w-full justify-start gap-2",
-                        isActive && "bg-slate-100"
+                        isActive && "bg-blue-900 text-white"
                       )}
                     >
                       <Icon className="w-4 h-4" />
@@ -176,9 +177,9 @@ export default function Layout({ children, currentPageName }) {
       </main>
 
       {/* Footer */}
-      <footer className="mt-auto py-6 border-t border-slate-200 bg-white">
+      <footer className="mt-auto py-6 border-t border-gray-200 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-600">
             <p>© {new Date().getFullYear()} CapacitaRH - Sistema de Gestión de Capacitaciones ISO 9001</p>
             <p>Recursos Humanos</p>
           </div>
