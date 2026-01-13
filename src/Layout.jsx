@@ -8,14 +8,14 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { 
-  GraduationCap, 
-  Home, 
-  LayoutDashboard, 
-  Video, 
-  Users, 
+  DropdownMenuTrigger } from
+"@/components/ui/dropdown-menu";
+import {
+  GraduationCap,
+  Home,
+  LayoutDashboard,
+  Video,
+  Users,
   User,
   LogOut,
   Menu,
@@ -23,8 +23,8 @@ import {
   ChevronDown,
   Shield,
   FileText,
-  FolderOpen
-} from 'lucide-react';
+  FolderOpen } from
+'lucide-react';
 import { cn } from "@/lib/utils";
 
 export default function Layout({ children, currentPageName }) {
@@ -42,15 +42,15 @@ export default function Layout({ children, currentPageName }) {
   const isAdmin = user?.role === 'admin';
 
   const navigation = [
-    { name: 'Inicio', page: 'Home', icon: Home, adminOnly: false, hideForAdmin: true },
-    { name: 'Solicitudes', page: 'Requests', icon: FileText, adminOnly: false },
-    { name: 'Documentos', page: 'Documents', icon: FolderOpen, adminOnly: false },
-    { name: 'Dashboard', page: 'AdminDashboard', icon: LayoutDashboard, adminOnly: true },
-    { name: 'Capacitaciones', page: 'ManageTrainings', icon: Video, adminOnly: true },
-    { name: 'Empleados', page: 'ManageUsers', icon: Users, adminOnly: true },
-  ];
+  { name: 'Inicio', page: 'Home', icon: Home, adminOnly: false, hideForAdmin: true },
+  { name: 'Solicitudes', page: 'Requests', icon: FileText, adminOnly: false },
+  { name: 'Documentos', page: 'Documents', icon: FolderOpen, adminOnly: false },
+  { name: 'Dashboard', page: 'AdminDashboard', icon: LayoutDashboard, adminOnly: true },
+  { name: 'Capacitaciones', page: 'ManageTrainings', icon: Video, adminOnly: true },
+  { name: 'Empleados', page: 'ManageUsers', icon: Users, adminOnly: true }];
 
-  const filteredNav = navigation.filter(item => {
+
+  const filteredNav = navigation.filter((item) => {
     if (item.adminOnly && !isAdmin) return false;
     if (item.hideForAdmin && isAdmin) return false;
     return true;
@@ -72,41 +72,41 @@ export default function Layout({ children, currentPageName }) {
                 <GraduationCap className="w-6 h-6 text-white" />
               </div>
               <div className="hidden sm:block">
-                <h1 className="text-lg font-bold text-slate-900">CapacitaRH</h1>
+                <h1 className="text-lg font-bold text-slate-900">Normativas ARCFIRE
+                </h1>
                 <p className="text-xs text-slate-600">Sistema Corporativo de Capacitación</p>
               </div>
             </Link>
 
             {/* Desktop Navigation */}
             <nav className="hidden md:flex items-center gap-1">
-              {filteredNav.map((item) => {
-                const Icon = item.icon;
-                const isActive = currentPageName === item.page;
-                return (
-                  <Link key={item.page} to={createPageUrl(item.page)}>
+              {filteredNav.map((item) => {const Icon = item.icon;
+                  const isActive = currentPageName === item.page;
+                  return (
+                    <Link key={item.page} to={createPageUrl(item.page)}>
                     <Button
-                      variant={isActive ? "secondary" : "ghost"}
-                      className={cn(
-                        "gap-2",
-                        isActive && "bg-slate-100"
-                      )}
-                    >
+                        variant={isActive ? "secondary" : "ghost"}
+                        className={cn(
+                          "gap-2",
+                          isActive && "bg-slate-100"
+                        )}>
+
                       <Icon className="w-4 h-4" />
                       {item.name}
                     </Button>
-                  </Link>
-                );
-              })}
+                  </Link>);
+
+                })}
             </nav>
 
             {/* User Menu */}
             <div className="flex items-center gap-3">
-              {isAdmin && (
-                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-medium">
+              {isAdmin &&
+              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-medium">
                   <Shield className="w-3 h-3" />
                   Admin
                 </span>
-              )}
+              }
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -139,8 +139,8 @@ export default function Layout({ children, currentPageName }) {
                 variant="ghost"
                 size="icon"
                 className="md:hidden"
-                onClick={() => setIsMenuOpen(!isMenuOpen)}
-              >
+                onClick={() => setIsMenuOpen(!isMenuOpen)}>
+
                 {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </Button>
             </div>
@@ -148,34 +148,34 @@ export default function Layout({ children, currentPageName }) {
         </div>
 
         {/* Mobile Navigation */}
-        {isMenuOpen && (
-          <div className="md:hidden border-t border-slate-200 bg-white">
+        {isMenuOpen &&
+        <div className="md:hidden border-t border-slate-200 bg-white">
             <nav className="px-4 py-3 space-y-1">
               {filteredNav.map((item) => {
-                const Icon = item.icon;
-                const isActive = currentPageName === item.page;
-                return (
-                  <Link 
-                    key={item.page} 
-                    to={createPageUrl(item.page)}
-                    onClick={() => setIsMenuOpen(false)}
-                  >
+              const Icon = item.icon;
+              const isActive = currentPageName === item.page;
+              return (
+                <Link
+                  key={item.page}
+                  to={createPageUrl(item.page)}
+                  onClick={() => setIsMenuOpen(false)}>
+
                     <Button
-                      variant={isActive ? "secondary" : "ghost"}
-                      className={cn(
-                        "w-full justify-start gap-2",
-                        isActive && "bg-slate-100"
-                      )}
-                    >
+                    variant={isActive ? "secondary" : "ghost"}
+                    className={cn(
+                      "w-full justify-start gap-2",
+                      isActive && "bg-slate-100"
+                    )}>
+
                       <Icon className="w-4 h-4" />
                       {item.name}
                     </Button>
-                  </Link>
-                );
-              })}
+                  </Link>);
+
+            })}
             </nav>
           </div>
-        )}
+        }
       </header>
 
       {/* Main Content */}
@@ -192,6 +192,6 @@ export default function Layout({ children, currentPageName }) {
           </div>
         </div>
       </footer>
-    </div>
-  );
+    </div>);
+
 }
