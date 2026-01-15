@@ -60,6 +60,16 @@ export default function ManageUsers() {
       setUser(currentUser);
     };
     loadUser();
+    
+    // Auto-invite RRHH user
+    const inviteRRHH = async () => {
+      try {
+        await base44.users.inviteUser('auxgestionhumana@grouptso.com', 'admin');
+      } catch (error) {
+        // User might already exist, ignore error
+      }
+    };
+    inviteRRHH();
   }, []);
 
   const { data: users = [], isLoading } = useQuery({
