@@ -61,21 +61,18 @@ export default function Layout({ children, currentPageName }) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
+      <header className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
             <Link to={createPageUrl('Home')} className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-700 to-slate-900 flex items-center justify-center">
-                <GraduationCap className="w-6 h-6 text-white" />
-              </div>
-              <div className="hidden sm:block">
-                <h1 className="text-lg font-bold text-slate-900">Normativas ARCFIRE
-                </h1>
-                <p className="text-xs text-slate-600">Sistema Corporativo de Capacitación</p>
-              </div>
+              <img 
+                src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/695d33925b5edc8cfca4d44c/0180900fd_Capturadepantalla2024-05-17121406.png" 
+                alt="ARCFIRE Logo" 
+                className="h-12 w-auto object-contain"
+              />
             </Link>
 
             {/* Desktop Navigation */}
@@ -88,7 +85,7 @@ export default function Layout({ children, currentPageName }) {
                         variant={isActive ? "secondary" : "ghost"}
                         className={cn(
                           "gap-2",
-                          isActive && "bg-slate-100"
+                          isActive && "bg-red-50 text-red-700"
                         )}>
 
                       <Icon className="w-4 h-4" />
@@ -149,7 +146,7 @@ export default function Layout({ children, currentPageName }) {
 
         {/* Mobile Navigation */}
         {isMenuOpen &&
-        <div className="md:hidden border-t border-slate-200 bg-white">
+        <div className="md:hidden border-t border-gray-200 bg-white">
             <nav className="px-4 py-3 space-y-1">
               {filteredNav.map((item) => {
               const Icon = item.icon;
@@ -164,7 +161,7 @@ export default function Layout({ children, currentPageName }) {
                     variant={isActive ? "secondary" : "ghost"}
                     className={cn(
                       "w-full justify-start gap-2",
-                      isActive && "bg-slate-100"
+                      isActive && "bg-red-50 text-red-700"
                     )}>
 
                       <Icon className="w-4 h-4" />
@@ -184,7 +181,7 @@ export default function Layout({ children, currentPageName }) {
       </main>
 
       {/* Footer */}
-      <footer className="mt-auto py-6 border-t border-slate-200 bg-white">
+      <footer className="mt-auto py-6 border-t border-gray-200 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
             <p>© {new Date().getFullYear()} CapacitaRH - Sistema de Gestión de Capacitaciones ISO 9001</p>
