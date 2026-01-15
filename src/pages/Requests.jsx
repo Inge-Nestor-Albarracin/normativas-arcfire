@@ -470,7 +470,7 @@ export default function Requests() {
 
         {/* Response Dialog */}
         <Dialog open={!!responseDialog} onOpenChange={() => setResponseDialog(null)}>
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Detalles de la solicitud</DialogTitle>
             </DialogHeader>
