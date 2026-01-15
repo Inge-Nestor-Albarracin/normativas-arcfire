@@ -134,7 +134,11 @@ export default function ManageUsers() {
     u.email?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  if (user?.role !== 'admin') {
+  if (!user) {
+    return null;
+  }
+
+  if (user.role !== 'admin') {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Card className="max-w-md">
