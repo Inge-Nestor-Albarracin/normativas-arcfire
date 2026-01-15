@@ -476,121 +476,121 @@ export default function Requests() {
                 <DialogTitle>Detalles de la solicitud</DialogTitle>
               </DialogHeader>
               {responseDialog && (
-                <div className="space-y-4 px-6 py-4 overflow-y-auto">
-                <div className="grid grid-cols-2 gap-4 p-4 bg-slate-50 rounded-lg">
-                  <div>
-                    <p className="text-sm text-slate-600">Empleado</p>
-                    <p className="font-medium">{responseDialog.employee_name}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-slate-600">Tipo</p>
-                    <p className="font-medium">
-                      {requestTypes.find(t => t.value === responseDialog.request_type)?.label}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-slate-600">Estado</p>
-                    <Badge className={cn("border mt-1", statusColors[responseDialog.status])}>
-                      {statusLabels[responseDialog.status]}
-                    </Badge>
-                  </div>
-                  <div>
-                    <p className="text-sm text-slate-600">Fecha solicitud</p>
-                    <p className="font-medium">
-                      {new Date(responseDialog.created_date).toLocaleDateString('es-ES')}
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <Label className="text-base font-semibold">Asunto</Label>
-                  <p className="mt-1 text-slate-700">{responseDialog.subject}</p>
-                </div>
-
-                <div>
-                  <Label className="text-base font-semibold">Descripción</Label>
-                  <p className="mt-1 text-slate-700 whitespace-pre-line">{responseDialog.description}</p>
-                </div>
-
-                {(responseDialog.start_date || responseDialog.end_date) && (
-                  <div>
-                    <Label className="text-base font-semibold">Periodo solicitado</Label>
-                    <p className="mt-1 text-slate-700">
-                      {responseDialog.start_date && new Date(responseDialog.start_date).toLocaleDateString('es-ES')}
-                      {responseDialog.end_date && ` - ${new Date(responseDialog.end_date).toLocaleDateString('es-ES')}`}
-                    </p>
-                  </div>
-                )}
-
-                {responseDialog.attachment_url && (
-                  <div>
-                    <Label className="text-base font-semibold">Documento adjunto</Label>
-                    <div className="mt-2">
-                      <a 
-                        href={responseDialog.attachment_url} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="block"
-                      >
-                        {responseDialog.attachment_url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
-                          <img 
-                            src={responseDialog.attachment_url} 
-                            alt="Documento adjunto" 
-                            className="max-w-full h-auto rounded-lg border border-gray-200 max-h-96 object-contain"
-                          />
-                        ) : (
-                          <div className="flex items-center gap-3 p-4 border border-gray-200 rounded-lg hover:bg-gray-50">
-                            <FileText className="w-6 h-6 text-red-600" />
-                            <span className="text-sm text-blue-600 hover:underline">Ver documento</span>
-                          </div>
-                        )}
-                      </a>
-                    </div>
-                  </div>
-                )}
-
-                {responseDialog.response_notes && (
-                  <div className="p-4 bg-blue-50 rounded-lg">
-                    <Label className="text-base font-semibold">Respuesta de RRHH</Label>
-                    <p className="mt-1 text-slate-700">{responseDialog.response_notes}</p>
-                    {responseDialog.response_date && (
-                      <p className="text-xs text-slate-500 mt-2">
-                        Respondido el {new Date(responseDialog.response_date).toLocaleDateString('es-ES')}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {isRRHH && responseDialog.status === 'pendiente' && (
-                  <div className="space-y-3">
+                <div className="space-y-4 px-6 py-6 overflow-y-auto">
+                  <div className="grid grid-cols-2 gap-4 p-4 bg-slate-50 rounded-lg">
                     <div>
-                      <Label>Notas de respuesta (opcional)</Label>
-                      <Textarea
-                        value={responseNotes}
-                        onChange={(e) => setResponseNotes(e.target.value)}
-                        placeholder="Agrega comentarios sobre tu decisión..."
-                        rows={3}
-                      />
+                      <p className="text-sm text-slate-600">Empleado</p>
+                      <p className="font-medium">{responseDialog.employee_name}</p>
                     </div>
-                    <div className="flex justify-end gap-3">
-                      <Button
-                        variant="outline"
-                        onClick={() => handleResponse('rechazada')}
-                        className="text-red-600 border-red-200 hover:bg-red-50"
-                      >
-                        <XCircle className="w-4 h-4 mr-2" />
-                        Rechazar
-                      </Button>
-                      <Button
-                        onClick={() => handleResponse('aprobada')}
-                        className="bg-green-600 hover:bg-green-700"
-                      >
-                        <CheckCircle2 className="w-4 h-4 mr-2" />
-                        Aprobar
-                      </Button>
+                    <div>
+                      <p className="text-sm text-slate-600">Tipo</p>
+                      <p className="font-medium">
+                        {requestTypes.find(t => t.value === responseDialog.request_type)?.label}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-600">Estado</p>
+                      <Badge className={cn("border mt-1", statusColors[responseDialog.status])}>
+                        {statusLabels[responseDialog.status]}
+                      </Badge>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-600">Fecha solicitud</p>
+                      <p className="font-medium">
+                        {new Date(responseDialog.created_date).toLocaleDateString('es-ES')}
+                      </p>
                     </div>
                   </div>
-                )}
+
+                  <div>
+                    <Label className="text-base font-semibold">Asunto</Label>
+                    <p className="mt-1 text-slate-700">{responseDialog.subject}</p>
+                  </div>
+
+                  <div>
+                    <Label className="text-base font-semibold">Descripción</Label>
+                    <p className="mt-1 text-slate-700 whitespace-pre-line">{responseDialog.description}</p>
+                  </div>
+
+                  {(responseDialog.start_date || responseDialog.end_date) && (
+                    <div>
+                      <Label className="text-base font-semibold">Periodo solicitado</Label>
+                      <p className="mt-1 text-slate-700">
+                        {responseDialog.start_date && new Date(responseDialog.start_date).toLocaleDateString('es-ES')}
+                        {responseDialog.end_date && ` - ${new Date(responseDialog.end_date).toLocaleDateString('es-ES')}`}
+                      </p>
+                    </div>
+                  )}
+
+                  {responseDialog.attachment_url && (
+                    <div>
+                      <Label className="text-base font-semibold">Documento adjunto</Label>
+                      <div className="mt-2">
+                        <a 
+                          href={responseDialog.attachment_url} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="block"
+                        >
+                          {responseDialog.attachment_url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
+                            <img 
+                              src={responseDialog.attachment_url} 
+                              alt="Documento adjunto" 
+                              className="max-w-full h-auto rounded-lg border border-gray-200 max-h-96 object-contain"
+                            />
+                          ) : (
+                            <div className="flex items-center gap-3 p-4 border border-gray-200 rounded-lg hover:bg-gray-50">
+                              <FileText className="w-6 h-6 text-red-600" />
+                              <span className="text-sm text-blue-600 hover:underline">Ver documento</span>
+                            </div>
+                          )}
+                        </a>
+                      </div>
+                    </div>
+                  )}
+
+                  {responseDialog.response_notes && (
+                    <div className="p-4 bg-blue-50 rounded-lg">
+                      <Label className="text-base font-semibold">Respuesta de RRHH</Label>
+                      <p className="mt-1 text-slate-700">{responseDialog.response_notes}</p>
+                      {responseDialog.response_date && (
+                        <p className="text-xs text-slate-500 mt-2">
+                          Respondido el {new Date(responseDialog.response_date).toLocaleDateString('es-ES')}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {isRRHH && responseDialog.status === 'pendiente' && (
+                    <div className="space-y-3">
+                      <div>
+                        <Label>Notas de respuesta (opcional)</Label>
+                        <Textarea
+                          value={responseNotes}
+                          onChange={(e) => setResponseNotes(e.target.value)}
+                          placeholder="Agrega comentarios sobre tu decisión..."
+                          rows={3}
+                        />
+                      </div>
+                      <div className="flex justify-end gap-3">
+                        <Button
+                          variant="outline"
+                          onClick={() => handleResponse('rechazada')}
+                          className="text-red-600 border-red-200 hover:bg-red-50"
+                        >
+                          <XCircle className="w-4 h-4 mr-2" />
+                          Rechazar
+                        </Button>
+                        <Button
+                          onClick={() => handleResponse('aprobada')}
+                          className="bg-green-600 hover:bg-green-700"
+                        >
+                          <CheckCircle2 className="w-4 h-4 mr-2" />
+                          Aprobar
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
