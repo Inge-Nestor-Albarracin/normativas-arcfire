@@ -61,16 +61,17 @@ export default function AdminDashboard() {
     mutationFn: async (targetUser) => {
       await base44.integrations.Core.SendEmail({
         to: targetUser.email,
-        subject: 'Recordatorio: Capacitaciones pendientes',
+        subject: 'Recordatorio: Capacitaciones pendientes - ARCFIRE',
         body: `
-          Hola ${targetUser.full_name},
-          
-          Te recordamos que tienes capacitaciones pendientes por completar.
-          
-          Por favor ingresa a la plataforma para continuar con tu programa de formación.
-          
-          Saludos,
-          Recursos Humanos
+Hola, ¿cómo estás?
+
+Solo te quería recordar por favor que tienes unas capacitaciones pendientes por hacer, y este es un recordatorio para que por favor las termines, porque es importante.
+
+Quiero que tengas en cuenta que todos tus emails se van juntando y se van llenando, entonces para que lo tengas pendiente. Porque cuando te mande tres emails o cuatro emails y tú sigas en el mismo proceso, te voy a llamar la atención por favor, y todo va a quedar registrado.
+
+Saludos,
+Carolina
+ARCFIRE - Recursos Humanos
         `
       });
       
