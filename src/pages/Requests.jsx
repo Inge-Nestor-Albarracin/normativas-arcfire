@@ -38,7 +38,9 @@ import {
   XCircle,
   Calendar,
   User,
-  MessageSquare
+  MessageSquare,
+  Upload,
+  Image as ImageIcon
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from "@/lib/utils";
@@ -76,8 +78,10 @@ export default function Requests() {
     subject: '',
     description: '',
     start_date: '',
-    end_date: ''
+    end_date: '',
+    attachment_url: ''
   });
+  const [uploadingFile, setUploadingFile] = useState(false);
 
   useEffect(() => {
     const loadUser = async () => {
@@ -132,8 +136,25 @@ export default function Requests() {
       subject: '',
       description: '',
       start_date: '',
-      end_date: ''
+      end_date: '',
+      attachment_url: ''
     });
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingFile(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setFormData({ ...formData, attachment_url: file_url });
+      toast.success('Archivo adjuntado exitosamente');
+    } catch (error) {
+      toast.error('Error al subir archivo');
+    } finally {
+      setUploadingFile(false);
+    }
   };
 
   const handleSubmit = (e) => {
@@ -175,7 +196,7 @@ export default function Requests() {
               if (!open) resetForm();
             }}>
               <DialogTrigger asChild>
-                <Button className="gap-2 bg-slate-800 hover:bg-slate-900">
+                <Button className="gap-2 bg-red-600 hover:bg-red-700">
                   <Plus className="w-4 h-4" />
                   Nueva solicitud
                 </Button>
@@ -248,11 +269,49 @@ export default function Requests() {
                     </div>
                   </div>
 
+                  <div>
+                    <Label htmlFor="attachment">Adjuntar documento/foto (opcional)</Label>
+                    <div className="mt-2">
+                      {formData.attachment_url ? (
+                        <div className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg">
+                          <ImageIcon className="w-5 h-5 text-green-600" />
+                          <span className="text-sm text-gray-700 flex-1">Archivo adjunto</span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setFormData({ ...formData, attachment_url: '' })}
+                          >
+                            Quitar
+                          </Button>
+                        </div>
+                      ) : (
+                        <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-red-500 hover:bg-red-50/50 transition-colors">
+                          <Upload className="w-5 h-5 text-gray-500" />
+                          <span className="text-sm text-gray-600">
+                            {uploadingFile ? 'Subiendo...' : 'Click para adjuntar foto/documento'}
+                          </span>
+                          <input
+                            id="attachment"
+                            type="file"
+                            accept="image/*,.pdf"
+                            onChange={handleFileUpload}
+                            disabled={uploadingFile}
+                            className="hidden"
+                          />
+                        </label>
+                      )}
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Sube comprobantes médicos, fotos, o documentos de respaldo
+                    </p>
+                  </div>
+
                   <div className="flex justify-end gap-3 pt-4">
                     <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                       Cancelar
                     </Button>
-                    <Button type="submit" className="bg-slate-800 hover:bg-slate-900">
+                    <Button type="submit" className="bg-red-600 hover:bg-red-700">
                       Enviar solicitud
                     </Button>
                   </div>
@@ -310,16 +369,16 @@ export default function Requests() {
         {/* Requests Table */}
         <Tabs defaultValue="pendientes" className="space-y-6">
           <TabsList className="bg-white border border-gray-200 p-1 rounded-lg">
-            <TabsTrigger value="pendientes" className="rounded-md data-[state=active]:bg-slate-800 data-[state=active]:text-white">
+            <TabsTrigger value="pendientes" className="rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">
               Pendientes ({pendingRequests.length})
             </TabsTrigger>
-            <TabsTrigger value="aprobadas" className="rounded-md data-[state=active]:bg-slate-800 data-[state=active]:text-white">
+            <TabsTrigger value="aprobadas" className="rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">
               Aprobadas ({approvedRequests.length})
             </TabsTrigger>
-            <TabsTrigger value="rechazadas" className="rounded-md data-[state=active]:bg-slate-800 data-[state=active]:text-white">
+            <TabsTrigger value="rechazadas" className="rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">
               Rechazadas ({rejectedRequests.length})
             </TabsTrigger>
-            <TabsTrigger value="todas" className="rounded-md data-[state=active]:bg-slate-800 data-[state=active]:text-white">
+            <TabsTrigger value="todas" className="rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">
               Todas ({requests.length})
             </TabsTrigger>
           </TabsList>
@@ -459,6 +518,33 @@ export default function Requests() {
                       {responseDialog.start_date && new Date(responseDialog.start_date).toLocaleDateString('es-ES')}
                       {responseDialog.end_date && ` - ${new Date(responseDialog.end_date).toLocaleDateString('es-ES')}`}
                     </p>
+                  </div>
+                )}
+
+                {responseDialog.attachment_url && (
+                  <div>
+                    <Label className="text-base font-semibold">Documento adjunto</Label>
+                    <div className="mt-2">
+                      <a 
+                        href={responseDialog.attachment_url} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="block"
+                      >
+                        {responseDialog.attachment_url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
+                          <img 
+                            src={responseDialog.attachment_url} 
+                            alt="Documento adjunto" 
+                            className="max-w-full h-auto rounded-lg border border-gray-200 max-h-96 object-contain"
+                          />
+                        ) : (
+                          <div className="flex items-center gap-3 p-4 border border-gray-200 rounded-lg hover:bg-gray-50">
+                            <FileText className="w-6 h-6 text-red-600" />
+                            <span className="text-sm text-blue-600 hover:underline">Ver documento</span>
+                          </div>
+                        )}
+                      </a>
+                    </div>
                   </div>
                 )}
 

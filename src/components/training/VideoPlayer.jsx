@@ -107,23 +107,17 @@ export default function VideoPlayer({
     return (
       <div ref={containerRef} className="relative rounded-xl overflow-hidden bg-black aspect-video">
         <iframe
-          src={`https://www.youtube.com/embed/${youtubeId}?enablejsapi=1&rel=0`}
+          src={`https://www.youtube.com/embed/${youtubeId}?controls=1&modestbranding=1&rel=0&fs=1`}
           className="w-full h-full"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           allowFullScreen
         />
         {completed && (
-          <div className="absolute top-4 right-4 bg-emerald-500 text-white px-3 py-1.5 rounded-full flex items-center gap-2 text-sm font-medium shadow-lg">
+          <div className="absolute top-4 right-4 bg-emerald-500 text-white px-3 py-1.5 rounded-full flex items-center gap-2 text-sm font-medium shadow-lg z-50">
             <CheckCircle2 className="w-4 h-4" />
             Completado
           </div>
         )}
-        <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
-          <p className="text-white/80 text-xs mb-2">
-            Marca como visto cuando hayas reproducido al menos el 90% del video
-          </p>
-          <Progress value={maxProgress} className="h-1.5 bg-white/20" />
-        </div>
       </div>
     );
   }
@@ -133,13 +127,13 @@ export default function VideoPlayer({
     return (
       <div ref={containerRef} className="relative rounded-xl overflow-hidden bg-black aspect-video">
         <iframe
-          src={`https://player.vimeo.com/video/${vimeoId}?title=0&byline=0&portrait=0`}
+          src={`https://player.vimeo.com/video/${vimeoId}?title=0&byline=0&portrait=0&controls=1`}
           className="w-full h-full"
           allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen
         />
         {completed && (
-          <div className="absolute top-4 right-4 bg-emerald-500 text-white px-3 py-1.5 rounded-full flex items-center gap-2 text-sm font-medium shadow-lg">
+          <div className="absolute top-4 right-4 bg-emerald-500 text-white px-3 py-1.5 rounded-full flex items-center gap-2 text-sm font-medium shadow-lg z-50">
             <CheckCircle2 className="w-4 h-4" />
             Completado
           </div>
