@@ -139,7 +139,7 @@ export default function ManageUsers() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
@@ -177,7 +177,7 @@ export default function ManageUsers() {
                   <SelectItem value="admin">Administrador</SelectItem>
                 </SelectContent>
               </Select>
-              <Button type="submit" className="bg-slate-800 hover:bg-slate-900">
+              <Button type="submit" className="bg-red-600 hover:bg-red-700">
                 <Mail className="w-4 h-4 mr-2" />
                 Enviar invitación
               </Button>
@@ -326,7 +326,7 @@ export default function ManageUsers() {
                   <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                     Cancelar
                   </Button>
-                  <Button type="submit" className="bg-slate-800 hover:bg-slate-900">
+                  <Button type="submit" className="bg-red-600 hover:bg-red-700">
                     Guardar cambios
                   </Button>
                 </div>

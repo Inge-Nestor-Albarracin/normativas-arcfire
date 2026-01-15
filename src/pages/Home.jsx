@@ -87,7 +87,7 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
@@ -110,7 +110,7 @@ export default function Home() {
         </div>
 
         {/* Progress Overview */}
-        <Card className="mb-8 border-0 shadow-lg bg-gradient-to-r from-slate-800 to-slate-900 text-white overflow-hidden">
+        <Card className="mb-8 border-0 shadow-lg bg-gradient-to-r from-red-600 to-red-700 text-white overflow-hidden">
           <CardContent className="p-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="flex-1">
@@ -147,7 +147,7 @@ export default function Home() {
                 </div>
               ) : pendingTrainings.length > 0 && (
                 <Link to={createPageUrl(`TrainingDetail?id=${pendingTrainings[0].id}`)}>
-                  <Button className="bg-white text-slate-800 hover:bg-slate-50 shadow-lg">
+                  <Button className="bg-white text-red-600 hover:bg-red-50 shadow-lg">
                     Continuar aprendiendo
                     <ChevronRight className="w-4 h-4 ml-1" />
                   </Button>

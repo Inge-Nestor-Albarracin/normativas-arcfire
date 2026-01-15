@@ -122,7 +122,7 @@ export default function TrainingDetail() {
   const fullyCompleted = videoCompleted && formSubmitted;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-6">
@@ -261,7 +261,7 @@ export default function TrainingDetail() {
                           rel="noopener noreferrer"
                           className="block"
                         >
-                          <Button className="w-full bg-slate-800 hover:bg-slate-900">
+                          <Button className="w-full bg-red-600 hover:bg-red-700">
                             <ExternalLink className="w-4 h-4 mr-2" />
                             Ir a la encuesta
                           </Button>
