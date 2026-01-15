@@ -470,12 +470,13 @@ export default function Requests() {
 
         {/* Response Dialog */}
         <Dialog open={!!responseDialog} onOpenChange={() => setResponseDialog(null)}>
-          <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden p-0">
-            <DialogHeader className="px-6 pt-6 pb-2">
-              <DialogTitle>Detalles de la solicitud</DialogTitle>
-            </DialogHeader>
-            {responseDialog && (
-              <div className="space-y-4 px-6 pb-6 overflow-y-auto flex-1">
+          <DialogContent className="max-w-2xl !p-0 max-h-[90vh]">
+            <div className="flex flex-col max-h-[90vh]">
+              <DialogHeader className="px-6 pt-6 pb-4 border-b shrink-0">
+                <DialogTitle>Detalles de la solicitud</DialogTitle>
+              </DialogHeader>
+              {responseDialog && (
+                <div className="space-y-4 px-6 py-4 overflow-y-auto">
                 <div className="grid grid-cols-2 gap-4 p-4 bg-slate-50 rounded-lg">
                   <div>
                     <p className="text-sm text-slate-600">Empleado</p>
