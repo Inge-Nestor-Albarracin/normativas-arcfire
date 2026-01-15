@@ -70,12 +70,18 @@ const emptyTraining = {
   order: 0
 };
 
+const videoSourceTypes = [
+  { value: 'link', label: 'Link de YouTube/Vimeo' },
+  { value: 'upload', label: 'Subir video directamente' }
+];
+
 export default function ManageTrainings() {
   const [user, setUser] = useState(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingTraining, setEditingTraining] = useState(null);
   const [formData, setFormData] = useState(emptyTraining);
   const [isUploading, setIsUploading] = useState(false);
+  const [videoSourceType, setVideoSourceType] = useState('link');
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -122,6 +128,7 @@ export default function ManageTrainings() {
   const resetForm = () => {
     setFormData(emptyTraining);
     setEditingTraining(null);
+    setVideoSourceType('link');
   };
 
   const handleEdit = (training) => {
@@ -156,8 +163,28 @@ export default function ManageTrainings() {
     if (!file) return;
     
     setIsUploading(true);
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
-    setFormData({ ...formData, thumbnail_url: file_url });
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setFormData({ ...formData, thumbnail_url: file_url });
+      toast.success('Imagen subida exitosamente');
+    } catch (error) {
+      toast.error('Error al subir la imagen');
+    }
+    setIsUploading(false);
+  };
+
+  const handleVideoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setIsUploading(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setFormData({ ...formData, video_url: file_url });
+      toast.success('Video subido exitosamente');
+    } catch (error) {
+      toast.error('Error al subir el video');
+    }
     setIsUploading(false);
   };
 
@@ -225,18 +252,70 @@ export default function ManageTrainings() {
                   </div>
 
                   <div className="md:col-span-2">
-                    <Label htmlFor="video_url">URL del Video *</Label>
-                    <Input
-                      id="video_url"
-                      value={formData.video_url}
-                      onChange={(e) => setFormData({ ...formData, video_url: e.target.value })}
-                      placeholder="https://www.youtube.com/watch?v=..."
-                      required
-                    />
-                    <p className="text-xs text-slate-500 mt-1">
-                      Soporta YouTube, Vimeo o URL directa de video
-                    </p>
+                    <Label>Fuente del video *</Label>
+                    <Select
+                      value={videoSourceType}
+                      onValueChange={(value) => {
+                        setVideoSourceType(value);
+                        setFormData({ ...formData, video_url: '' });
+                      }}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {videoSourceTypes.map(type => (
+                          <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
+
+                  {videoSourceType === 'link' ? (
+                    <div className="md:col-span-2">
+                      <Label htmlFor="video_url">URL del Video *</Label>
+                      <Input
+                        id="video_url"
+                        value={formData.video_url}
+                        onChange={(e) => setFormData({ ...formData, video_url: e.target.value })}
+                        placeholder="https://www.youtube.com/watch?v=..."
+                        required
+                      />
+                      <p className="text-xs text-slate-500 mt-1">
+                        Soporta YouTube, Vimeo o URL directa de video
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="md:col-span-2">
+                      <Label>Video *</Label>
+                      <div className="flex items-center gap-4 mt-2">
+                        {formData.video_url && (
+                          <div className="flex items-center gap-2 px-3 py-2 bg-green-50 rounded-lg border border-green-200">
+                            <Video className="w-4 h-4 text-green-600" />
+                            <span className="text-sm text-green-700">Video subido</span>
+                          </div>
+                        )}
+                        <Label 
+                          htmlFor="video_file" 
+                          className="cursor-pointer flex items-center gap-2 px-4 py-2 border border-dashed rounded-lg hover:bg-slate-50"
+                        >
+                          <Upload className="w-4 h-4" />
+                          {isUploading ? 'Subiendo video...' : formData.video_url ? 'Cambiar video' : 'Subir video'}
+                        </Label>
+                        <input
+                          id="video_file"
+                          type="file"
+                          accept="video/*"
+                          className="hidden"
+                          onChange={handleVideoUpload}
+                          disabled={isUploading}
+                        />
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Formatos soportados: MP4, MOV, AVI, etc.
+                      </p>
+                    </div>
+                  )}
 
                   <div className="md:col-span-2">
                     <Label>Imagen de portada</Label>
