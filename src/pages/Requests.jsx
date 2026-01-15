@@ -591,8 +591,9 @@ export default function Requests() {
                     </div>
                   </div>
                 )}
-              </div>
-            )}
+                </div>
+              )}
+            </div>
           </DialogContent>
         </Dialog>
       </div>
