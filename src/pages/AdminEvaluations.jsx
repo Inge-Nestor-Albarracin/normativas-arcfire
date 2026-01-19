@@ -83,7 +83,11 @@ export default function AdminEvaluations() {
     mutationFn: async (data) => {
       const employee = employees.find(e => e.email === data.employee_email);
       
-      const managerEmail = data.manual_manager_email || employee?.manager_email;
+      if (!employee) {
+        throw new Error('Empleado no encontrado');
+      }
+      
+      const managerEmail = data.manual_manager_email || employee.manager_email;
       const manager = employees.find(e => e.email === managerEmail);
 
       const evaluation = await base44.entities.Evaluation.create({
@@ -124,6 +128,9 @@ Recursos Humanos - ARCFIRE
       toast.success('Evaluación subida y notificación enviada');
       setIsDialogOpen(false);
       setFormData({ employee_email: '', initial_file_url: '', manual_manager_email: '' });
+    },
+    onError: (error) => {
+      toast.error(`Error: ${error.message}`);
     }
   });
 
@@ -142,6 +149,9 @@ Recursos Humanos - ARCFIRE
       setIsEditManagerDialogOpen(false);
       setEditingEvaluation(null);
       setNewManagerEmail('');
+    },
+    onError: (error) => {
+      toast.error(`Error: ${error.message}`);
     }
   });
 
