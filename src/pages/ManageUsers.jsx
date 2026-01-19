@@ -51,8 +51,6 @@ export default function ManageUsers() {
   const [formData, setFormData] = useState({
     department: '',
     position: '',
-    employee_id: '',
-    manager_email: '',
     evaluation_day: 1
   });
 
@@ -109,8 +107,6 @@ export default function ManageUsers() {
     setFormData({
       department: targetUser.department || '',
       position: targetUser.position || '',
-      employee_id: targetUser.employee_id || '',
-      manager_email: targetUser.manager_email || '',
       evaluation_day: targetUser.evaluation_day || 1
     });
     setIsDialogOpen(true);
@@ -324,16 +320,6 @@ export default function ManageUsers() {
                     value={formData.position}
                     onChange={(e) => setFormData({ ...formData, position: e.target.value })}
                     placeholder="Ej: Analista de RRHH"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="employee_id">ID de empleado</Label>
-                  <Input
-                    id="employee_id"
-                    value={formData.employee_id}
-                    onChange={(e) => setFormData({ ...formData, employee_id: e.target.value })}
-                    placeholder="Ej: EMP-001"
                   />
                 </div>
 
