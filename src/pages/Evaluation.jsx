@@ -74,14 +74,14 @@ export default function Evaluation() {
   const { data: teamEvaluations = [] } = useQuery({
     queryKey: ['teamEvaluations', user?.email],
     queryFn: () => base44.entities.Evaluation.filter({ manager_email: user?.email }, '-created_date'),
-    enabled: !!user?.is_manager
+    enabled: !!user && user.department === 'jefe_directo'
   });
 
   const createEvaluationMutation = useMutation({
     mutationFn: async (data) => {
       const manager = await base44.entities.User.filter({ email: user.manager_email });
       
-      return base44.entities.Evaluation.create({
+      const evaluation = await base44.entities.Evaluation.create({
         employee_email: user.email,
         employee_name: user.full_name,
         manager_email: user.manager_email,
@@ -92,6 +92,24 @@ export default function Evaluation() {
         self_evaluation_date: new Date().toISOString(),
         status: 'enviada'
       });
+
+      // Enviar correo al jefe directo
+      await base44.integrations.Core.SendEmail({
+        to: user.manager_email,
+        subject: `Nueva evaluación de ${user.full_name} - ${selectedMonth}`,
+        body: `
+Hola,
+
+${user.full_name} (${user.position}) ha completado su autoevaluación del mes ${selectedMonth}.
+
+Por favor, ingresa al sistema de evaluaciones para revisar y proporcionar retroalimentación.
+
+Saludos,
+Sistema de Evaluaciones - ARCFIRE
+        `
+      });
+
+      return evaluation;
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['myEvaluations']);
@@ -184,7 +202,7 @@ export default function Evaluation() {
               <FileText className="w-4 h-4 mr-2" />
               Mis evaluaciones
             </TabsTrigger>
-            {user.is_manager && (
+            {user.department === 'jefe_directo' && (
               <TabsTrigger value="team-evaluations" className="rounded-lg">
                 <User className="w-4 h-4 mr-2" />
                 Evaluaciones de mi equipo
@@ -273,7 +291,7 @@ export default function Evaluation() {
             </div>
           </TabsContent>
 
-          {user.is_manager && (
+          {user.department === 'jefe_directo' && (
             <TabsContent value="team-evaluations">
               <Card className="border-0 shadow-sm">
                 <CardContent className="p-0">

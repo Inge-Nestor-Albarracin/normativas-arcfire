@@ -40,11 +40,12 @@ export default function Layout({ children, currentPageName }) {
   }, []);
 
   const isAdmin = user?.role === 'admin';
+  const isManager = user?.department === 'jefe_directo';
 
   const navigation = [
-  { name: 'Inicio', page: 'Home', icon: Home, adminOnly: false, hideForAdmin: true },
-  { name: 'Solicitudes', page: 'Requests', icon: FileText, adminOnly: false },
-  { name: 'Documentos', page: 'Documents', icon: FolderOpen, adminOnly: false },
+  { name: 'Inicio', page: 'Home', icon: Home, adminOnly: false, hideForAdmin: true, hideForManager: true },
+  { name: 'Solicitudes', page: 'Requests', icon: FileText, adminOnly: false, hideForManager: true },
+  { name: 'Documentos', page: 'Documents', icon: FolderOpen, adminOnly: false, hideForManager: true },
   { name: 'Evaluación', page: 'Evaluation', icon: FileText, adminOnly: false, hideForAdmin: true },
   { name: 'Dashboard', page: 'AdminDashboard', icon: LayoutDashboard, adminOnly: true },
   { name: 'Capacitaciones', page: 'ManageTrainings', icon: Video, adminOnly: true },
@@ -54,6 +55,7 @@ export default function Layout({ children, currentPageName }) {
   const filteredNav = navigation.filter((item) => {
     if (item.adminOnly && !isAdmin) return false;
     if (item.hideForAdmin && isAdmin) return false;
+    if (item.hideForManager && isManager) return false;
     return true;
   });
 
@@ -103,6 +105,12 @@ export default function Layout({ children, currentPageName }) {
               <span className="hidden sm:inline-flex items-center gap-1 px-2 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-medium">
                   <Shield className="w-3 h-3" />
                   Admin
+                </span>
+              }
+              {isManager &&
+              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
+                  <User className="w-3 h-3" />
+                  Jefe
                 </span>
               }
               

@@ -53,7 +53,7 @@ export default function ManageUsers() {
     position: '',
     employee_id: '',
     manager_email: '',
-    is_manager: false
+    evaluation_day: 1
   });
 
   useEffect(() => {
@@ -111,7 +111,7 @@ export default function ManageUsers() {
       position: targetUser.position || '',
       employee_id: targetUser.employee_id || '',
       manager_email: targetUser.manager_email || '',
-      is_manager: targetUser.is_manager || false
+      evaluation_day: targetUser.evaluation_day || 1
     });
     setIsDialogOpen(true);
   };
@@ -250,7 +250,7 @@ export default function ManageUsers() {
                       {u.department ? (
                         <Badge variant="outline" className="capitalize">
                           <Building2 className="w-3 h-3 mr-1" />
-                          {u.department}
+                          {u.department === 'jefe_directo' ? 'Jefe Directo' : u.department}
                         </Badge>
                       ) : (
                         <span className="text-slate-400 text-sm">Sin asignar</span>
@@ -267,16 +267,9 @@ export default function ManageUsers() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <div className="flex gap-1">
-                        <Badge className={u.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-700'}>
-                          {u.role === 'admin' ? 'Admin' : 'Usuario'}
-                        </Badge>
-                        {u.is_manager && (
-                          <Badge className="bg-blue-100 text-blue-700">
-                            Jefe
-                          </Badge>
-                        )}
-                      </div>
+                      <Badge className={u.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-700'}>
+                        {u.role === 'admin' ? 'Admin' : 'Usuario'}
+                      </Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       <Button
@@ -316,17 +309,18 @@ export default function ManageUsers() {
                 </div>
 
                 <div>
-                  <Label>Departamento</Label>
+                  <Label>Tipo de empleado</Label>
                   <Select
                     value={formData.department}
                     onValueChange={(value) => setFormData({ ...formData, department: value })}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Seleccionar departamento" />
+                      <SelectValue placeholder="Seleccionar tipo" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="administrativo">Administrativo</SelectItem>
                       <SelectItem value="operativo">Operativo</SelectItem>
+                      <SelectItem value="jefe_directo">Jefe Directo</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -351,30 +345,36 @@ export default function ManageUsers() {
                   />
                 </div>
 
-                <div>
-                  <Label htmlFor="manager_email">Email del jefe directo</Label>
-                  <Input
-                    id="manager_email"
-                    type="email"
-                    value={formData.manager_email}
-                    onChange={(e) => setFormData({ ...formData, manager_email: e.target.value })}
-                    placeholder="jefe@empresa.com"
-                  />
-                  <p className="text-xs text-slate-500 mt-1">Para el sistema de evaluaciones mensuales</p>
-                </div>
+                {formData.department !== 'jefe_directo' && (
+                  <>
+                    <div>
+                      <Label htmlFor="manager_email">Email del jefe directo</Label>
+                      <Input
+                        id="manager_email"
+                        type="email"
+                        value={formData.manager_email}
+                        onChange={(e) => setFormData({ ...formData, manager_email: e.target.value })}
+                        placeholder="jefe@empresa.com"
+                      />
+                      <p className="text-xs text-slate-500 mt-1">Para el sistema de evaluaciones mensuales</p>
+                    </div>
 
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="is_manager"
-                    checked={formData.is_manager}
-                    onChange={(e) => setFormData({ ...formData, is_manager: e.target.checked })}
-                    className="rounded border-slate-300"
-                  />
-                  <Label htmlFor="is_manager" className="cursor-pointer">
-                    Es jefe directo (puede evaluar a otros empleados)
-                  </Label>
-                </div>
+                    <div>
+                      <Label htmlFor="evaluation_day">Día del mes para recordatorio de evaluación</Label>
+                      <Input
+                        id="evaluation_day"
+                        type="number"
+                        min="1"
+                        max="28"
+                        value={formData.evaluation_day}
+                        onChange={(e) => setFormData({ ...formData, evaluation_day: parseInt(e.target.value) })}
+                      />
+                      <p className="text-xs text-slate-500 mt-1">
+                        Día del mes (1-28) en que recibirá el recordatorio por correo
+                      </p>
+                    </div>
+                  </>
+                )}
 
                 <div className="flex justify-end gap-3 pt-4">
                   <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
