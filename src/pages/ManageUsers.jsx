@@ -51,6 +51,7 @@ export default function ManageUsers() {
   const [formData, setFormData] = useState({
     department: '',
     position: '',
+    manager_email: '',
     evaluation_day: 1
   });
 
@@ -107,6 +108,7 @@ export default function ManageUsers() {
     setFormData({
       department: targetUser.department || '',
       position: targetUser.position || '',
+      manager_email: targetUser.manager_email || '',
       evaluation_day: targetUser.evaluation_day || 1
     });
     setIsDialogOpen(true);
@@ -133,6 +135,8 @@ export default function ManageUsers() {
     u.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     u.email?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const managers = users.filter(u => u.department === 'jefe_directo');
 
   if (!user) {
     return null;
@@ -223,6 +227,7 @@ export default function ManageUsers() {
                   <TableHead>Empleado</TableHead>
                   <TableHead>Departamento</TableHead>
                   <TableHead>Cargo</TableHead>
+                  <TableHead>Jefe Directo</TableHead>
                   <TableHead>Rol</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
@@ -255,6 +260,15 @@ export default function ManageUsers() {
                       <span className="text-slate-600">{u.position || '-'}</span>
                     </TableCell>
                     <TableCell>
+                      {u.manager_email ? (
+                        <span className="text-slate-600 text-sm">
+                          {users.find(m => m.email === u.manager_email)?.full_name || u.manager_email}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400 text-sm">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
                       <Badge className={u.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-700'}>
                         {u.role === 'admin' ? 'Admin' : 'Usuario'}
                       </Badge>
@@ -273,7 +287,7 @@ export default function ManageUsers() {
                 ))}
                 {filteredUsers.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center py-12 text-slate-500">
+                    <TableCell colSpan={6} className="text-center py-12 text-slate-500">
                       No se encontraron usuarios.
                     </TableCell>
                   </TableRow>
@@ -324,20 +338,44 @@ export default function ManageUsers() {
                 </div>
 
                 {formData.department !== 'jefe_directo' && (
-                  <div>
-                    <Label htmlFor="evaluation_day">Día del mes para recordatorio de evaluación</Label>
-                    <Input
-                      id="evaluation_day"
-                      type="number"
-                      min="1"
-                      max="28"
-                      value={formData.evaluation_day}
-                      onChange={(e) => setFormData({ ...formData, evaluation_day: parseInt(e.target.value) })}
-                    />
-                    <p className="text-xs text-slate-500 mt-1">
-                      Día del mes (1-28) en que recibirá el recordatorio por correo
-                    </p>
-                  </div>
+                  <>
+                    <div>
+                      <Label>Jefe Directo</Label>
+                      <Select
+                        value={formData.manager_email}
+                        onValueChange={(value) => setFormData({ ...formData, manager_email: value })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Seleccionar jefe directo" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {managers.map((manager) => (
+                            <SelectItem key={manager.id} value={manager.email}>
+                              {manager.full_name || manager.email}
+                            </SelectItem>
+                          ))}
+                          {managers.length === 0 && (
+                            <SelectItem value={null} disabled>No hay jefes directos disponibles</SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="evaluation_day">Día del mes para recordatorio de evaluación</Label>
+                      <Input
+                        id="evaluation_day"
+                        type="number"
+                        min="1"
+                        max="28"
+                        value={formData.evaluation_day}
+                        onChange={(e) => setFormData({ ...formData, evaluation_day: parseInt(e.target.value) })}
+                      />
+                      <p className="text-xs text-slate-500 mt-1">
+                        Día del mes (1-28) en que recibirá el recordatorio por correo
+                      </p>
+                    </div>
+                  </>
                 )}
 
                 <div className="flex justify-end gap-3 pt-4">
