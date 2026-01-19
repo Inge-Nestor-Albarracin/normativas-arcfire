@@ -34,22 +34,27 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
-  User
+  User,
+  Edit
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function AdminEvaluations() {
   const [user, setUser] = useState(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isEditManagerDialogOpen, setIsEditManagerDialogOpen] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(
     new Date().toISOString().slice(0, 7)
   );
+  const [editingEvaluation, setEditingEvaluation] = useState(null);
+  const [newManagerEmail, setNewManagerEmail] = useState('');
   const queryClient = useQueryClient();
 
   const [formData, setFormData] = useState({
     employee_email: '',
-    initial_file_url: ''
+    initial_file_url: '',
+    manual_manager_email: ''
   });
 
   useEffect(() => {
@@ -72,16 +77,20 @@ export default function AdminEvaluations() {
     enabled: !!user
   });
 
+  const managerEmployees = employees.filter(e => e.department === 'jefe_directo');
+
   const uploadEvaluationMutation = useMutation({
     mutationFn: async (data) => {
       const employee = employees.find(e => e.email === data.employee_email);
-      const manager = employees.find(e => e.email === employee?.manager_email);
+      
+      const managerEmail = data.manual_manager_email || employee?.manager_email;
+      const manager = employees.find(e => e.email === managerEmail);
 
       const evaluation = await base44.entities.Evaluation.create({
         employee_email: employee.email,
         employee_name: employee.full_name,
         employee_department: employee.department,
-        manager_email: employee.manager_email || null,
+        manager_email: managerEmail || null,
         manager_name: manager?.full_name || null,
         month: selectedMonth,
         position: employee.position,
@@ -114,7 +123,25 @@ Recursos Humanos - ARCFIRE
       queryClient.invalidateQueries(['allEvaluations']);
       toast.success('Evaluación subida y notificación enviada');
       setIsDialogOpen(false);
-      setFormData({ employee_email: '', initial_file_url: '' });
+      setFormData({ employee_email: '', initial_file_url: '', manual_manager_email: '' });
+    }
+  });
+
+  const updateManagerMutation = useMutation({
+    mutationFn: async ({ evaluationId, managerEmail }) => {
+      const manager = employees.find(e => e.email === managerEmail);
+      
+      await base44.entities.Evaluation.update(evaluationId, {
+        manager_email: managerEmail,
+        manager_name: manager?.full_name || null
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['allEvaluations']);
+      toast.success('Jefe directo actualizado');
+      setIsEditManagerDialogOpen(false);
+      setEditingEvaluation(null);
+      setNewManagerEmail('');
     }
   });
 
@@ -132,6 +159,20 @@ Recursos Humanos - ARCFIRE
   const handleSubmit = (e) => {
     e.preventDefault();
     uploadEvaluationMutation.mutate(formData);
+  };
+
+  const handleEditManager = (evaluation) => {
+    setEditingEvaluation(evaluation);
+    setNewManagerEmail(evaluation.manager_email || '');
+    setIsEditManagerDialogOpen(true);
+  };
+
+  const handleUpdateManager = (e) => {
+    e.preventDefault();
+    updateManagerMutation.mutate({
+      evaluationId: editingEvaluation.id,
+      managerEmail: newManagerEmail
+    });
   };
 
   const statusConfig = {
@@ -237,7 +278,19 @@ Recursos Humanos - ARCFIRE
                           {status.label}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-sm">{evaluation.manager_name || 'Sin asignar'}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm">{evaluation.manager_name || 'Sin asignar'}</span>
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => handleEditManager(evaluation)}
+                            className="h-6 w-6 p-0"
+                          >
+                            <Edit className="w-3 h-3" />
+                          </Button>
+                        </div>
+                      </TableCell>
                       <TableCell className="text-sm text-slate-600">
                         {evaluation.initial_upload_date ? 
                           new Date(evaluation.initial_upload_date).toLocaleDateString() : '-'}
@@ -285,6 +338,7 @@ Recursos Humanos - ARCFIRE
           </CardContent>
         </Card>
 
+        {/* Dialog para crear nueva evaluación */}
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
@@ -322,6 +376,26 @@ Recursos Humanos - ARCFIRE
               </div>
 
               <div>
+                <Label>Jefe Directo (opcional - anular jefe asignado)</Label>
+                <Select
+                  value={formData.manual_manager_email}
+                  onValueChange={(value) => setFormData({ ...formData, manual_manager_email: value })}
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue placeholder="Usar jefe asignado en perfil" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={null}>Usar jefe asignado en perfil</SelectItem>
+                    {managerEmployees.map((mgr) => (
+                      <SelectItem key={mgr.id} value={mgr.email}>
+                        {mgr.full_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
                 <Label>Subir PDF de evaluación</Label>
                 <Input
                   type="file"
@@ -343,6 +417,54 @@ Recursos Humanos - ARCFIRE
                 <Button type="submit" className="bg-red-600 hover:bg-red-700">
                   <Upload className="w-4 h-4 mr-2" />
                   Subir evaluación
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Dialog para editar jefe directo */}
+        <Dialog open={isEditManagerDialogOpen} onOpenChange={setIsEditManagerDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Cambiar Jefe Directo</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleUpdateManager} className="space-y-4">
+              <div>
+                <Label>Empleado</Label>
+                <Input value={editingEvaluation?.employee_name || ''} disabled className="mt-1" />
+              </div>
+
+              <div>
+                <Label>Nuevo Jefe Directo</Label>
+                <Select
+                  value={newManagerEmail}
+                  onValueChange={setNewManagerEmail}
+                  required
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue placeholder="Seleccionar jefe directo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {managerEmployees.map((mgr) => (
+                      <SelectItem key={mgr.id} value={mgr.email}>
+                        {mgr.full_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setIsEditManagerDialogOpen(false)}
+                >
+                  Cancelar
+                </Button>
+                <Button type="submit" className="bg-red-600 hover:bg-red-700">
+                  Actualizar
                 </Button>
               </div>
             </form>
