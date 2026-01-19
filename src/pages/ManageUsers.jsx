@@ -51,7 +51,9 @@ export default function ManageUsers() {
   const [formData, setFormData] = useState({
     department: '',
     position: '',
-    employee_id: ''
+    employee_id: '',
+    manager_email: '',
+    is_manager: false
   });
 
   useEffect(() => {
@@ -107,7 +109,9 @@ export default function ManageUsers() {
     setFormData({
       department: targetUser.department || '',
       position: targetUser.position || '',
-      employee_id: targetUser.employee_id || ''
+      employee_id: targetUser.employee_id || '',
+      manager_email: targetUser.manager_email || '',
+      is_manager: targetUser.is_manager || false
     });
     setIsDialogOpen(true);
   };
@@ -223,7 +227,7 @@ export default function ManageUsers() {
                   <TableHead>Empleado</TableHead>
                   <TableHead>Departamento</TableHead>
                   <TableHead>Cargo</TableHead>
-                  <TableHead>ID Empleado</TableHead>
+                  <TableHead>Jefe Directo</TableHead>
                   <TableHead>Rol</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
@@ -256,12 +260,23 @@ export default function ManageUsers() {
                       <span className="text-slate-600">{u.position || '-'}</span>
                     </TableCell>
                     <TableCell>
-                      <span className="text-slate-600 font-mono text-sm">{u.employee_id || '-'}</span>
+                      {u.manager_email ? (
+                        <span className="text-slate-600 text-sm">{u.manager_email}</span>
+                      ) : (
+                        <span className="text-slate-400 text-sm">Sin asignar</span>
+                      )}
                     </TableCell>
                     <TableCell>
-                      <Badge className={u.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-700'}>
-                        {u.role === 'admin' ? 'Admin' : 'Usuario'}
-                      </Badge>
+                      <div className="flex gap-1">
+                        <Badge className={u.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-700'}>
+                          {u.role === 'admin' ? 'Admin' : 'Usuario'}
+                        </Badge>
+                        {u.is_manager && (
+                          <Badge className="bg-blue-100 text-blue-700">
+                            Jefe
+                          </Badge>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="text-right">
                       <Button
@@ -334,6 +349,31 @@ export default function ManageUsers() {
                     onChange={(e) => setFormData({ ...formData, employee_id: e.target.value })}
                     placeholder="Ej: EMP-001"
                   />
+                </div>
+
+                <div>
+                  <Label htmlFor="manager_email">Email del jefe directo</Label>
+                  <Input
+                    id="manager_email"
+                    type="email"
+                    value={formData.manager_email}
+                    onChange={(e) => setFormData({ ...formData, manager_email: e.target.value })}
+                    placeholder="jefe@empresa.com"
+                  />
+                  <p className="text-xs text-slate-500 mt-1">Para el sistema de evaluaciones mensuales</p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="is_manager"
+                    checked={formData.is_manager}
+                    onChange={(e) => setFormData({ ...formData, is_manager: e.target.checked })}
+                    className="rounded border-slate-300"
+                  />
+                  <Label htmlFor="is_manager" className="cursor-pointer">
+                    Es jefe directo (puede evaluar a otros empleados)
+                  </Label>
                 </div>
 
                 <div className="flex justify-end gap-3 pt-4">

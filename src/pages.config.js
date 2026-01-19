@@ -5,6 +5,7 @@ import ManageTrainings from './pages/ManageTrainings';
 import ManageUsers from './pages/ManageUsers';
 import Requests from './pages/Requests';
 import TrainingDetail from './pages/TrainingDetail';
+import Evaluation from './pages/Evaluation';
 import __Layout from './Layout.jsx';
 
 
@@ -16,6 +17,7 @@ export const PAGES = {
     "ManageUsers": ManageUsers,
     "Requests": Requests,
     "TrainingDetail": TrainingDetail,
+    "Evaluation": Evaluation,
 }
 
 export const pagesConfig = {

@@ -45,6 +45,7 @@ export default function Layout({ children, currentPageName }) {
   { name: 'Inicio', page: 'Home', icon: Home, adminOnly: false, hideForAdmin: true },
   { name: 'Solicitudes', page: 'Requests', icon: FileText, adminOnly: false },
   { name: 'Documentos', page: 'Documents', icon: FolderOpen, adminOnly: false },
+  { name: 'Evaluación', page: 'Evaluation', icon: FileText, adminOnly: false, hideForAdmin: true },
   { name: 'Dashboard', page: 'AdminDashboard', icon: LayoutDashboard, adminOnly: true },
   { name: 'Capacitaciones', page: 'ManageTrainings', icon: Video, adminOnly: true },
   { name: 'Empleados', page: 'ManageUsers', icon: Users, adminOnly: true }];
