@@ -406,10 +406,10 @@ Recursos Humanos - ARCFIRE
               </div>
 
               <div>
-                <Label>Subir PDF de evaluación</Label>
+                <Label>Subir archivo de evaluación (Excel)</Label>
                 <Input
                   type="file"
-                  accept=".pdf"
+                  accept=".xlsx,.xls"
                   onChange={handleFileUpload}
                   disabled={uploadingFile}
                   required
