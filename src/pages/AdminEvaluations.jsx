@@ -61,7 +61,7 @@ export default function AdminEvaluations() {
   }, []);
 
   const { data: employees = [] } = useQuery({
-    queryKey: ['employees'],
+    queryKey: ['users'],
     queryFn: () => base44.entities.User.list(),
     enabled: !!user
   });
@@ -75,14 +75,14 @@ export default function AdminEvaluations() {
   const uploadEvaluationMutation = useMutation({
     mutationFn: async (data) => {
       const employee = employees.find(e => e.email === data.employee_email);
-      const manager = employees.find(e => e.email === employee.manager_email);
+      const manager = employees.find(e => e.email === employee?.manager_email);
 
       const evaluation = await base44.entities.Evaluation.create({
         employee_email: employee.email,
         employee_name: employee.full_name,
         employee_department: employee.department,
-        manager_email: employee.manager_email,
-        manager_name: manager?.full_name || 'Sin asignar',
+        manager_email: employee.manager_email || null,
+        manager_name: manager?.full_name || null,
         month: selectedMonth,
         position: employee.position,
         initial_file_url: data.initial_file_url,
@@ -237,7 +237,7 @@ Recursos Humanos - ARCFIRE
                           {status.label}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-sm">{evaluation.manager_name}</TableCell>
+                      <TableCell className="text-sm">{evaluation.manager_name || 'Sin asignar'}</TableCell>
                       <TableCell className="text-sm text-slate-600">
                         {evaluation.initial_upload_date ? 
                           new Date(evaluation.initial_upload_date).toLocaleDateString() : '-'}
