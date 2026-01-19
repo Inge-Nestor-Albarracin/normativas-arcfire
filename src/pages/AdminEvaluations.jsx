@@ -1,0 +1,354 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { 
+  Upload, 
+  Download, 
+  FileText, 
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  User
+} from 'lucide-react';
+import { toast } from 'sonner';
+
+export default function AdminEvaluations() {
+  const [user, setUser] = useState(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState(
+    new Date().toISOString().slice(0, 7)
+  );
+  const queryClient = useQueryClient();
+
+  const [formData, setFormData] = useState({
+    employee_email: '',
+    initial_file_url: ''
+  });
+
+  useEffect(() => {
+    const loadUser = async () => {
+      const currentUser = await base44.auth.me();
+      setUser(currentUser);
+    };
+    loadUser();
+  }, []);
+
+  const { data: employees = [] } = useQuery({
+    queryKey: ['employees'],
+    queryFn: () => base44.entities.User.list(),
+    enabled: !!user
+  });
+
+  const { data: evaluations = [] } = useQuery({
+    queryKey: ['allEvaluations'],
+    queryFn: () => base44.entities.Evaluation.list('-created_date'),
+    enabled: !!user
+  });
+
+  const uploadEvaluationMutation = useMutation({
+    mutationFn: async (data) => {
+      const employee = employees.find(e => e.email === data.employee_email);
+      const manager = employees.find(e => e.email === employee.manager_email);
+
+      const evaluation = await base44.entities.Evaluation.create({
+        employee_email: employee.email,
+        employee_name: employee.full_name,
+        employee_department: employee.department,
+        manager_email: employee.manager_email,
+        manager_name: manager?.full_name || 'Sin asignar',
+        month: selectedMonth,
+        position: employee.position,
+        initial_file_url: data.initial_file_url,
+        initial_upload_date: new Date().toISOString(),
+        status: 'subida'
+      });
+
+      // Enviar correo al empleado
+      await base44.integrations.Core.SendEmail({
+        to: employee.email,
+        subject: `Nueva evaluación disponible - ${selectedMonth}`,
+        body: `
+Hola ${employee.full_name},
+
+Tienes una nueva evaluación disponible para el mes ${selectedMonth}.
+
+Por favor ingresa al sistema y completa tu autoevaluación.
+
+Fecha de recordatorio: ${employee.evaluation_day ? `Día ${employee.evaluation_day} de cada mes` : 'Fecha no configurada'}
+
+Saludos,
+Recursos Humanos - ARCFIRE
+        `
+      });
+
+      return evaluation;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['allEvaluations']);
+      toast.success('Evaluación subida y notificación enviada');
+      setIsDialogOpen(false);
+      setFormData({ employee_email: '', initial_file_url: '' });
+    }
+  });
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingFile(true);
+    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    setFormData({ ...formData, initial_file_url: file_url });
+    setUploadingFile(false);
+    toast.success('Archivo subido exitosamente');
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    uploadEvaluationMutation.mutate(formData);
+  };
+
+  const statusConfig = {
+    subida: { color: 'bg-blue-100 text-blue-700', icon: Upload, label: 'Subida por RRHH' },
+    autoevaluada: { color: 'bg-amber-100 text-amber-700', icon: Clock, label: 'Autoevaluada' },
+    verificada: { color: 'bg-green-100 text-green-700', icon: CheckCircle2, label: 'Verificada por Jefe' }
+  };
+
+  const activeEmployees = employees.filter(e => 
+    (e.department === 'administrativo' || e.department === 'operativo') && e.is_active !== false
+  );
+
+  if (!user) {
+    return null;
+  }
+
+  if (user.role !== 'admin') {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="py-8 text-center">
+            <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
+            <h2 className="text-xl font-semibold mb-2">Acceso restringido</h2>
+            <p className="text-slate-500">Solo RRHH puede gestionar evaluaciones.</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex justify-between items-center mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-slate-900">Gestión de Evaluaciones</h1>
+            <p className="text-slate-600 mt-1">Subir evaluaciones mensuales para empleados</p>
+          </div>
+          <Button onClick={() => setIsDialogOpen(true)} className="bg-red-600 hover:bg-red-700">
+            <Upload className="w-4 h-4 mr-2" />
+            Subir nueva evaluación
+          </Button>
+        </div>
+
+        <Card className="border-0 shadow-sm mb-6">
+          <CardHeader>
+            <CardTitle className="text-lg">Evaluaciones por estado</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-4">
+              <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <p className="text-sm text-blue-600 font-medium">Subidas</p>
+                <p className="text-3xl font-bold text-blue-700">
+                  {evaluations.filter(e => e.status === 'subida').length}
+                </p>
+              </div>
+              <div className="p-4 bg-amber-50 rounded-lg border border-amber-200">
+                <p className="text-sm text-amber-600 font-medium">Autoevaluadas</p>
+                <p className="text-3xl font-bold text-amber-700">
+                  {evaluations.filter(e => e.status === 'autoevaluada').length}
+                </p>
+              </div>
+              <div className="p-4 bg-green-50 rounded-lg border border-green-200">
+                <p className="text-sm text-green-600 font-medium">Verificadas</p>
+                <p className="text-3xl font-bold text-green-700">
+                  {evaluations.filter(e => e.status === 'verificada').length}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-sm">
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-slate-50">
+                  <TableHead>Empleado</TableHead>
+                  <TableHead>Mes</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead>Jefe Directo</TableHead>
+                  <TableHead>Fecha subida</TableHead>
+                  <TableHead className="text-right">Archivos</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {evaluations.map((evaluation) => {
+                  const status = statusConfig[evaluation.status];
+                  const StatusIcon = status.icon;
+                  
+                  return (
+                    <TableRow key={evaluation.id}>
+                      <TableCell>
+                        <div>
+                          <p className="font-medium">{evaluation.employee_name}</p>
+                          <p className="text-xs text-slate-500 capitalize">{evaluation.employee_department}</p>
+                        </div>
+                      </TableCell>
+                      <TableCell>{evaluation.month}</TableCell>
+                      <TableCell>
+                        <Badge className={status.color}>
+                          <StatusIcon className="w-3 h-3 mr-1" />
+                          {status.label}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-sm">{evaluation.manager_name}</TableCell>
+                      <TableCell className="text-sm text-slate-600">
+                        {evaluation.initial_upload_date ? 
+                          new Date(evaluation.initial_upload_date).toLocaleDateString() : '-'}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          {evaluation.initial_file_url && (
+                            <Button variant="outline" size="sm" asChild>
+                              <a href={evaluation.initial_file_url} target="_blank" rel="noopener noreferrer">
+                                <Download className="w-4 h-4 mr-1" />
+                                Inicial
+                              </a>
+                            </Button>
+                          )}
+                          {evaluation.self_evaluation_file_url && (
+                            <Button variant="outline" size="sm" asChild>
+                              <a href={evaluation.self_evaluation_file_url} target="_blank" rel="noopener noreferrer">
+                                <Download className="w-4 h-4 mr-1" />
+                                Autoevaluación
+                              </a>
+                            </Button>
+                          )}
+                          {evaluation.manager_evaluation_file_url && (
+                            <Button variant="outline" size="sm" asChild>
+                              <a href={evaluation.manager_evaluation_file_url} target="_blank" rel="noopener noreferrer">
+                                <Download className="w-4 h-4 mr-1" />
+                                Final
+                              </a>
+                            </Button>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+                {evaluations.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-12 text-slate-500">
+                      No hay evaluaciones registradas
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Subir nueva evaluación - {selectedMonth}</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <Label>Mes de evaluación</Label>
+                <Input
+                  type="month"
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  className="mt-1"
+                />
+              </div>
+
+              <div>
+                <Label>Empleado</Label>
+                <Select
+                  value={formData.employee_email}
+                  onValueChange={(value) => setFormData({ ...formData, employee_email: value })}
+                  required
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue placeholder="Seleccionar empleado" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {activeEmployees.map((emp) => (
+                      <SelectItem key={emp.id} value={emp.email}>
+                        {emp.full_name} ({emp.position}) - {emp.department}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label>Subir PDF de evaluación</Label>
+                <Input
+                  type="file"
+                  accept=".pdf"
+                  onChange={handleFileUpload}
+                  disabled={uploadingFile}
+                  required
+                  className="mt-1"
+                />
+                {formData.initial_file_url && (
+                  <p className="text-sm text-green-600 mt-1">✓ Archivo subido</p>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" className="bg-red-600 hover:bg-red-700">
+                  <Upload className="w-4 h-4 mr-2" />
+                  Subir evaluación
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </div>
+  );
+}
