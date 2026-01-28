@@ -39,11 +39,14 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import EvaluationProgressTracker from '../components/evaluation/EvaluationProgressTracker';
+import EmployeeProfileDialog from '../components/evaluation/EmployeeProfileDialog';
 
 export default function AdminEvaluations() {
   const [user, setUser] = useState(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isEditManagerDialogOpen, setIsEditManagerDialogOpen] = useState(false);
+  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
+  const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(
     new Date().toISOString().slice(0, 7)
@@ -196,6 +199,24 @@ Recursos Humanos - ARCFIRE
     (e.department === 'administrativo' || e.department === 'operativo') && e.is_active !== false
   );
 
+  // Agrupar empleados únicos con evaluaciones
+  const employeesWithEvaluations = activeEmployees.map(emp => {
+    const empEvals = evaluations.filter(e => e.employee_email === emp.email);
+    const latestEval = empEvals.sort((a, b) => b.month.localeCompare(a.month))[0];
+    return {
+      ...emp,
+      evaluationCount: empEvals.length,
+      latestMonth: latestEval?.month,
+      latestStatus: latestEval?.status,
+      hasEvaluations: empEvals.length > 0
+    };
+  }).filter(e => e.hasEvaluations);
+
+  const handleOpenProfile = (employee) => {
+    setSelectedEmployee(employee);
+    setIsProfileDialogOpen(true);
+  };
+
   if (!user) {
     return null;
   }
@@ -262,82 +283,59 @@ Recursos Humanos - ARCFIRE
               <TableHeader>
                 <TableRow className="bg-slate-50">
                   <TableHead>Empleado</TableHead>
-                  <TableHead>Mes</TableHead>
-                  <TableHead>Progreso del Proceso</TableHead>
-                  <TableHead>Jefe Directo</TableHead>
-                  <TableHead>Fecha subida</TableHead>
-                  <TableHead className="text-right">Archivos</TableHead>
+                  <TableHead>Total Evaluaciones</TableHead>
+                  <TableHead>Última Evaluación</TableHead>
+                  <TableHead>Estado Actual</TableHead>
+                  <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {evaluations.map((evaluation) => {
-                  const status = statusConfig[evaluation.status];
-                  const StatusIcon = status.icon;
-                  
-                  return (
-                    <TableRow key={evaluation.id}>
-                      <TableCell>
+                {employeesWithEvaluations.map((employee) => (
+                  <TableRow 
+                    key={employee.id} 
+                    className="cursor-pointer hover:bg-slate-50"
+                    onClick={() => handleOpenProfile(employee)}
+                  >
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-red-100 to-red-200 flex items-center justify-center">
+                          <span className="text-sm font-bold text-red-700">
+                            {employee.full_name?.charAt(0) || 'E'}
+                          </span>
+                        </div>
                         <div>
-                          <p className="font-medium">{evaluation.employee_name}</p>
-                          <p className="text-xs text-slate-500 capitalize">{evaluation.employee_department}</p>
+                          <p className="font-medium">{employee.full_name}</p>
+                          <p className="text-xs text-slate-500 capitalize">{employee.position}</p>
                         </div>
-                      </TableCell>
-                      <TableCell>{evaluation.month}</TableCell>
-                      <TableCell>
-                        <EvaluationProgressTracker status={evaluation.status} />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm">{evaluation.manager_name || 'Sin asignar'}</span>
-                          <Button 
-                            variant="ghost" 
-                            size="sm"
-                            onClick={() => handleEditManager(evaluation)}
-                            className="h-6 w-6 p-0"
-                          >
-                            <Edit className="w-3 h-3" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm text-slate-600">
-                        {evaluation.initial_upload_date ? 
-                          new Date(evaluation.initial_upload_date).toLocaleDateString() : '-'}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          {evaluation.initial_file_url && (
-                            <Button variant="outline" size="sm" asChild>
-                              <a href={evaluation.initial_file_url} target="_blank" rel="noopener noreferrer">
-                                <Download className="w-4 h-4 mr-1" />
-                                Inicial
-                              </a>
-                            </Button>
-                          )}
-                          {evaluation.self_evaluation_file_url && (
-                            <Button variant="outline" size="sm" asChild>
-                              <a href={evaluation.self_evaluation_file_url} target="_blank" rel="noopener noreferrer">
-                                <Download className="w-4 h-4 mr-1" />
-                                Autoevaluación
-                              </a>
-                            </Button>
-                          )}
-                          {evaluation.manager_evaluation_file_url && (
-                            <Button variant="outline" size="sm" asChild>
-                              <a href={evaluation.manager_evaluation_file_url} target="_blank" rel="noopener noreferrer">
-                                <Download className="w-4 h-4 mr-1" />
-                                Final
-                              </a>
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-                {evaluations.length === 0 && (
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-medium">
+                        {employee.evaluationCount} evaluaciones
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="font-medium">{employee.latestMonth}</TableCell>
+                    <TableCell>
+                      <EvaluationProgressTracker status={employee.latestStatus} />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenProfile(employee);
+                        }}
+                      >
+                        Ver Historial
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {employeesWithEvaluations.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-12 text-slate-500">
-                      No hay evaluaciones registradas
+                    <TableCell colSpan={5} className="text-center py-12 text-slate-500">
+                      No hay empleados con evaluaciones
                     </TableCell>
                   </TableRow>
                 )}
@@ -430,6 +428,15 @@ Recursos Humanos - ARCFIRE
             </form>
           </DialogContent>
         </Dialog>
+
+        {/* Dialog de perfil de empleado */}
+        <EmployeeProfileDialog
+          isOpen={isProfileDialogOpen}
+          onClose={() => setIsProfileDialogOpen(false)}
+          employee={selectedEmployee}
+          evaluations={evaluations}
+          onEditManager={handleEditManager}
+        />
 
         {/* Dialog para editar jefe directo */}
         <Dialog open={isEditManagerDialogOpen} onOpenChange={setIsEditManagerDialogOpen}>
