@@ -38,6 +38,7 @@ import {
   Edit
 } from 'lucide-react';
 import { toast } from 'sonner';
+import EvaluationProgressTracker from '../components/evaluation/EvaluationProgressTracker';
 
 export default function AdminEvaluations() {
   const [user, setUser] = useState(null);
@@ -262,7 +263,7 @@ Recursos Humanos - ARCFIRE
                 <TableRow className="bg-slate-50">
                   <TableHead>Empleado</TableHead>
                   <TableHead>Mes</TableHead>
-                  <TableHead>Estado</TableHead>
+                  <TableHead>Progreso del Proceso</TableHead>
                   <TableHead>Jefe Directo</TableHead>
                   <TableHead>Fecha subida</TableHead>
                   <TableHead className="text-right">Archivos</TableHead>
@@ -283,10 +284,7 @@ Recursos Humanos - ARCFIRE
                       </TableCell>
                       <TableCell>{evaluation.month}</TableCell>
                       <TableCell>
-                        <Badge className={status.color}>
-                          <StatusIcon className="w-3 h-3 mr-1" />
-                          {status.label}
-                        </Badge>
+                        <EvaluationProgressTracker status={evaluation.status} />
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
