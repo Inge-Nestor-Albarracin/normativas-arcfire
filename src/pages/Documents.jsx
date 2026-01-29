@@ -85,7 +85,7 @@ const documentStructure = {
   gestion_estrategica: {
     label: 'Gestión Estratégica',
     categories: [
-      { value: 'desplegables_politicas', label: 'Desplegables / Políticas' },
+      { value: 'desplegables_politicas', label: 'Políticas' },
       { value: 'procedimientos', label: 'Procedimientos' },
       { value: 'manuales_guias_reglamentos', label: 'Manuales / Guías / Reglamentos' },
       { value: 'formatos', label: 'Formatos' },
@@ -95,7 +95,7 @@ const documentStructure = {
   produccion: {
     label: 'Producción',
     categories: [
-      { value: 'desplegables_politicas', label: 'Desplegables / Políticas' },
+      { value: 'desplegables_politicas', label: 'Políticas' },
       { value: 'procedimientos', label: 'Procedimientos' },
       { value: 'manuales_guias_reglamentos', label: 'Manuales / Guías / Reglamentos' },
       { value: 'formatos', label: 'Formatos' },
@@ -105,7 +105,7 @@ const documentStructure = {
   comercial: {
     label: 'Comercial',
     categories: [
-      { value: 'desplegables_politicas', label: 'Desplegables / Políticas' },
+      { value: 'desplegables_politicas', label: 'Políticas' },
       { value: 'procedimientos', label: 'Procedimientos' },
       { value: 'manuales_guias_reglamentos', label: 'Manuales / Guías / Reglamentos' },
       { value: 'formatos', label: 'Formatos' },
@@ -115,7 +115,7 @@ const documentStructure = {
   compras: {
     label: 'Compras',
     categories: [
-      { value: 'desplegables_politicas', label: 'Desplegables / Políticas' },
+      { value: 'desplegables_politicas', label: 'Políticas' },
       { value: 'procedimientos', label: 'Procedimientos' },
       { value: 'manuales_guias_reglamentos', label: 'Manuales / Guías / Reglamentos' },
       { value: 'formatos', label: 'Formatos' },
@@ -125,7 +125,7 @@ const documentStructure = {
   tesoreria: {
     label: 'Tesorería',
     categories: [
-      { value: 'desplegables_politicas', label: 'Desplegables / Políticas' },
+      { value: 'desplegables_politicas', label: 'Políticas' },
       { value: 'procedimientos', label: 'Procedimientos' },
       { value: 'manuales_guias_reglamentos', label: 'Manuales / Guías / Reglamentos' },
       { value: 'formatos', label: 'Formatos' },
@@ -135,7 +135,7 @@ const documentStructure = {
   contabilidad: {
     label: 'Contabilidad',
     categories: [
-      { value: 'desplegables_politicas', label: 'Desplegables / Políticas' },
+      { value: 'desplegables_politicas', label: 'Políticas' },
       { value: 'procedimientos', label: 'Procedimientos' },
       { value: 'manuales_guias_reglamentos', label: 'Manuales / Guías / Reglamentos' },
       { value: 'formatos', label: 'Formatos' },
@@ -145,7 +145,7 @@ const documentStructure = {
   modulo_gh: {
     label: 'Módulo Gestión Humana',
     categories: [
-      { value: 'desplegables_politicas', label: 'Desplegables / Políticas' },
+      { value: 'desplegables_politicas', label: 'Políticas' },
       { value: 'procedimientos', label: 'Procedimientos' },
       { value: 'manuales_guias_reglamentos', label: 'Manuales / Guías / Reglamentos' },
       { value: 'formatos', label: 'Formatos' },
@@ -243,6 +243,19 @@ export default function Documents() {
         ? prev.filter(s => s !== subcategoryId)
         : [...prev, subcategoryId]
     );
+  };
+
+  const openDialogWithPrefilledData = (module, category, subcategory = undefined) => {
+    setFormData({
+      title: '',
+      description: '',
+      file_url: '',
+      main_module: module,
+      main_category: category,
+      subcategory: subcategory,
+      target_audience: 'todos'
+    });
+    setIsDialogOpen(true);
   };
 
   const getDocumentsByCategory = (module, category) => {
@@ -562,24 +575,40 @@ export default function Documents() {
                                             onOpenChange={() => toggleSubcategory(`${moduleKey}_${category.value}_${subcategory.value}`)}
                                           >
                                             <CollapsibleTrigger asChild>
-                                              <div className="flex items-center justify-between p-3 cursor-pointer hover:bg-white transition-colors">
-                                                <div className="flex items-center gap-2">
-                                                  <div className="w-8 h-8 rounded-lg bg-green-200 flex items-center justify-center">
-                                                    <FileText className="w-4 h-4 text-green-700" />
-                                                  </div>
-                                                  <div>
-                                                    <h4 className="font-semibold text-sm text-slate-900">{subcategory.label}</h4>
-                                                    <p className="text-xs text-slate-500">
-                                                      {subcatDocs.length} {subcatDocs.length === 1 ? 'documento' : 'documentos'}
-                                                    </p>
-                                                  </div>
-                                                </div>
-                                                {expandedSubcategories.includes(`${moduleKey}_${category.value}_${subcategory.value}`) ? (
-                                                  <ChevronDown className="w-4 h-4 text-slate-400" />
-                                                ) : (
-                                                  <ChevronRight className="w-4 h-4 text-slate-400" />
-                                                )}
-                                              </div>
+                                             <div className="flex items-center justify-between p-3 cursor-pointer hover:bg-white transition-colors">
+                                               <div className="flex items-center gap-2">
+                                                 <div className="w-8 h-8 rounded-lg bg-green-200 flex items-center justify-center">
+                                                   <FileText className="w-4 h-4 text-green-700" />
+                                                 </div>
+                                                 <div>
+                                                   <h4 className="font-semibold text-sm text-slate-900">{subcategory.label}</h4>
+                                                   <p className="text-xs text-slate-500">
+                                                     {subcatDocs.length} {subcatDocs.length === 1 ? 'documento' : 'documentos'}
+                                                   </p>
+                                                 </div>
+                                               </div>
+                                               <div className="flex items-center gap-2">
+                                                 {isAdmin && (
+                                                   <Button
+                                                     size="sm"
+                                                     variant="ghost"
+                                                     onClick={(e) => {
+                                                       e.stopPropagation();
+                                                       openDialogWithPrefilledData(moduleKey, category.value, subcategory.value);
+                                                     }}
+                                                     className="h-7 px-2 text-xs gap-1 hover:bg-red-50 hover:text-red-600"
+                                                   >
+                                                     <Plus className="w-3 h-3" />
+                                                     Agregar
+                                                   </Button>
+                                                 )}
+                                                 {expandedSubcategories.includes(`${moduleKey}_${category.value}_${subcategory.value}`) ? (
+                                                   <ChevronDown className="w-4 h-4 text-slate-400" />
+                                                 ) : (
+                                                   <ChevronRight className="w-4 h-4 text-slate-400" />
+                                                 )}
+                                               </div>
+                                             </div>
                                             </CollapsibleTrigger>
                                             <CollapsibleContent>
                                               <div className="px-3 pb-3 space-y-2">
@@ -669,11 +698,27 @@ export default function Documents() {
                                       </p>
                                     </div>
                                   </div>
-                                  {expandedCategories.includes(`${moduleKey}_${category.value}`) ? (
-                                    <ChevronDown className="w-4 h-4 text-slate-400" />
-                                  ) : (
-                                    <ChevronRight className="w-4 h-4 text-slate-400" />
-                                  )}
+                                  <div className="flex items-center gap-2">
+                                    {isAdmin && (
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          openDialogWithPrefilledData(moduleKey, category.value);
+                                        }}
+                                        className="h-8 px-3 text-xs gap-1 hover:bg-red-50 hover:text-red-600"
+                                      >
+                                        <Plus className="w-3 h-3" />
+                                        Agregar
+                                      </Button>
+                                    )}
+                                    {expandedCategories.includes(`${moduleKey}_${category.value}`) ? (
+                                      <ChevronDown className="w-4 h-4 text-slate-400" />
+                                    ) : (
+                                      <ChevronRight className="w-4 h-4 text-slate-400" />
+                                    )}
+                                  </div>
                                 </div>
                               </CollapsibleTrigger>
                               <CollapsibleContent>
