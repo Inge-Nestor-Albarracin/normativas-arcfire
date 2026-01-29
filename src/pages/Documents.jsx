@@ -504,59 +504,18 @@ export default function Documents() {
                   <CollapsibleContent>
                     <div className="p-6 space-y-4 bg-slate-50">
                       {module.categories.map((category) => (
-                        <Card key={category.value} className="border-slate-200 shadow-sm">
-                          <Collapsible
-                            open={expandedCategories.includes(category.value)}
-                            onOpenChange={() => toggleCategory(category.value)}
-                          >
-                            <CollapsibleTrigger asChild>
-                              <div className="flex items-center justify-between p-5 cursor-pointer hover:bg-pink-50 transition-colors bg-pink-100/50 border-b border-pink-200">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-11 h-11 rounded-lg bg-gradient-to-br from-pink-200 to-pink-300 flex items-center justify-center">
-                                    <FolderOpen className="w-6 h-6 text-pink-700" />
-                                  </div>
-                                  <div>
-                                    <h3 className="text-lg font-bold text-slate-900">{category.label}</h3>
-                                    <p className="text-xs text-slate-600">
-                                      {category.subcategories.length} {category.subcategories.length === 1 ? 'subcategoría' : 'subcategorías'}
-                                    </p>
-                                  </div>
-                                </div>
-                                {expandedCategories.includes(category.value) ? (
-                                  <ChevronDown className="w-5 h-5 text-slate-500" />
-                                ) : (
-                                  <ChevronRight className="w-5 h-5 text-slate-500" />
-                                )}
-                              </div>
-                            </CollapsibleTrigger>
-                            <CollapsibleContent>
-                              <div className="p-4 space-y-2 bg-white">
-                                {category.subcategories.map((subcat) => {
-                                  const subcatDocs = getDocumentsBySubcategory(subcat.value);
-                                  return (
-                                    <div 
-                                      key={subcat.value} 
-                                      className="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
-                                    >
-                                      <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-lg bg-slate-50 flex items-center justify-center border border-slate-200">
-                                          <FileText className="w-5 h-5 text-slate-600" />
-                                        </div>
-                                        <div>
-                                          <h4 className="font-semibold text-slate-900">{subcat.label}</h4>
-                                          <p className="text-xs text-slate-500">
-                                            {subcatDocs.length} {subcatDocs.length === 1 ? 'documento' : 'documentos'}
-                                          </p>
-                                        </div>
-                                      </div>
-                                      <ChevronRight className="w-4 h-4 text-slate-400" />
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </CollapsibleContent>
-                          </Collapsible>
-                        </Card>
+                        <div key={category.value} className="flex items-center justify-between p-5 bg-white border border-slate-200 rounded-lg hover:bg-pink-50 transition-colors">
+                          <div className="flex items-center gap-3">
+                            <div className="w-11 h-11 rounded-lg bg-gradient-to-br from-pink-200 to-pink-300 flex items-center justify-center">
+                              <FolderOpen className="w-6 h-6 text-pink-700" />
+                            </div>
+                            <div>
+                              <h3 className="text-lg font-bold text-slate-900">{category.label}</h3>
+                            </div>
+                          </div>
+                          <ChevronRight className="w-5 h-5 text-slate-400" />
+
+                        </div>
                       ))}
                     </div>
                   </CollapsibleContent>
