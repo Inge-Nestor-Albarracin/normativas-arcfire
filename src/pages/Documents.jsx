@@ -28,19 +28,29 @@ import {
   Upload,
   Trash2,
   Search,
-  FolderOpen
+  FolderOpen,
+  ChevronDown,
+  ChevronRight
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from "@/lib/utils";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 
-const categories = [
-  { value: 'politicas', label: 'Políticas' },
-  { value: 'procedimientos', label: 'Procedimientos' },
-  { value: 'formatos', label: 'Formatos' },
-  { value: 'manuales', label: 'Manuales' },
-  { value: 'reglamentos', label: 'Reglamentos' },
-  { value: 'comunicados', label: 'Comunicados' },
-  { value: 'otro', label: 'Otro' }
+const mainCategories = [
+  { 
+    value: 'informacion_corporativa', 
+    label: 'INFORMACIÓN CORPORATIVA',
+    subcategories: [
+      { value: 'comites_grupos_obligatorios', label: 'COMITÉS Y GRUPOS OBLIGATORIOS' },
+      { value: 'comite_convivencia_laboral', label: 'Comité de Convivencia Laboral' },
+      { value: 'copasst', label: 'COPASST' },
+      { value: 'brigada_emergencia', label: 'Brigada de Emergencia' }
+    ]
+  }
 ];
 
 const audiences = [
@@ -49,27 +59,20 @@ const audiences = [
   { value: 'todos', label: 'Todos' }
 ];
 
-const categoryColors = {
-  politicas: 'bg-blue-50 text-blue-700 border-blue-200',
-  procedimientos: 'bg-purple-50 text-purple-700 border-purple-200',
-  formatos: 'bg-green-50 text-green-700 border-green-200',
-  manuales: 'bg-orange-50 text-orange-700 border-orange-200',
-  reglamentos: 'bg-red-50 text-red-700 border-red-200',
-  comunicados: 'bg-yellow-50 text-yellow-700 border-yellow-200',
-  otro: 'bg-gray-50 text-gray-700 border-gray-200'
-};
-
 export default function Documents() {
   const [user, setUser] = useState(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [expandedCategories, setExpandedCategories] = useState(['informacion_corporativa']);
+  const [expandedSubcategories, setExpandedSubcategories] = useState([]);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     file_url: '',
-    category: 'politicas',
+    main_category: 'informacion_corporativa',
+    subcategory: 'comites_grupos_obligatorios',
     target_audience: 'todos'
   });
   const queryClient = useQueryClient();
@@ -110,9 +113,26 @@ export default function Documents() {
       title: '',
       description: '',
       file_url: '',
-      category: 'politicas',
+      main_category: 'informacion_corporativa',
+      subcategory: 'comites_grupos_obligatorios',
       target_audience: 'todos'
     });
+  };
+
+  const toggleCategory = (categoryValue) => {
+    setExpandedCategories(prev => 
+      prev.includes(categoryValue) 
+        ? prev.filter(c => c !== categoryValue)
+        : [...prev, categoryValue]
+    );
+  };
+
+  const toggleSubcategory = (subcategoryValue) => {
+    setExpandedSubcategories(prev => 
+      prev.includes(subcategoryValue) 
+        ? prev.filter(c => c !== subcategoryValue)
+        : [...prev, subcategoryValue]
+    );
   };
 
   const handleFileUpload = async (e) => {
@@ -146,14 +166,15 @@ export default function Documents() {
   };
 
   const filteredDocuments = documents.filter(doc => {
-    const matchesSearch = doc.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         doc.description?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = categoryFilter === 'all' || doc.category === categoryFilter;
     const matchesAudience = doc.target_audience === 'todos' || 
                            doc.target_audience === user?.department ||
                            user?.role === 'admin';
-    return matchesSearch && matchesCategory && matchesAudience;
+    return matchesAudience;
   });
+
+  const getDocumentsBySubcategory = (subcategory) => {
+    return filteredDocuments.filter(doc => doc.subcategory === subcategory);
+  };
 
   const isAdmin = user?.role === 'admin';
 
@@ -205,6 +226,23 @@ export default function Documents() {
                   </div>
 
                   <div>
+                    <Label>Subcategoría</Label>
+                    <Select
+                      value={formData.subcategory}
+                      onValueChange={(value) => setFormData({ ...formData, subcategory: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {mainCategories[0].subcategories.map(sub => (
+                          <SelectItem key={sub.value} value={sub.value}>{sub.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
                     <Label>Archivo PDF *</Label>
                     <div className="mt-2">
                       {formData.file_url ? (
@@ -243,40 +281,21 @@ export default function Documents() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label>Categoría</Label>
-                      <Select
-                        value={formData.category}
-                        onValueChange={(value) => setFormData({ ...formData, category: value })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {categories.map(c => (
-                            <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div>
-                      <Label>Público objetivo</Label>
-                      <Select
-                        value={formData.target_audience}
-                        onValueChange={(value) => setFormData({ ...formData, target_audience: value })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {audiences.map(a => (
-                            <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                  <div>
+                    <Label>Público objetivo</Label>
+                    <Select
+                      value={formData.target_audience}
+                      onValueChange={(value) => setFormData({ ...formData, target_audience: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {audiences.map(a => (
+                          <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div className="flex justify-end gap-3 pt-4">
@@ -293,108 +312,132 @@ export default function Documents() {
           )}
         </div>
 
-        {/* Filters */}
-        <Card className="mb-6 border-slate-200 shadow-sm">
-          <CardContent className="py-4">
-            <div className="flex flex-col md:flex-row gap-4">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <Input
-                  placeholder="Buscar documentos..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                <SelectTrigger className="w-full md:w-48">
-                  <SelectValue placeholder="Categoría" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todas las categorías</SelectItem>
-                  {categories.map(c => (
-                    <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Documents Grid */}
+        {/* Documents Structure */}
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-800"></div>
           </div>
-        ) : filteredDocuments.length === 0 ? (
-          <Card className="border-dashed border-2 border-slate-200">
-            <CardContent className="py-12 text-center">
-              <FolderOpen className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-slate-900 mb-2">
-                No se encontraron documentos
-              </h3>
-              <p className="text-slate-500">
-                {isAdmin ? 'Comienza agregando tu primer documento.' : 'No hay documentos disponibles en este momento.'}
-              </p>
-            </CardContent>
-          </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredDocuments.map((doc) => (
-              <Card key={doc.id} className="border-slate-200 hover:shadow-lg transition-shadow">
-                <CardContent className="p-6">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center">
-                      <FileText className="w-6 h-6 text-slate-600" />
-                    </div>
-                    <Badge className={cn("border", categoryColors[doc.category])}>
-                      {categories.find(c => c.value === doc.category)?.label}
-                    </Badge>
-                  </div>
-
-                  <h3 className="font-semibold text-slate-900 mb-2 line-clamp-2">
-                    {doc.title}
-                  </h3>
-
-                  {doc.description && (
-                    <p className="text-sm text-slate-600 mb-4 line-clamp-3">
-                      {doc.description}
-                    </p>
-                  )}
-
-                  <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-                    <Badge variant="outline" className="capitalize text-xs">
-                      {doc.target_audience}
-                    </Badge>
-                    <div className="flex items-center gap-2">
-                      <a
-                        href={doc.file_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        download
-                      >
-                        <Button size="sm" variant="outline" className="gap-2">
-                          <Download className="w-4 h-4" />
-                          Descargar
-                        </Button>
-                      </a>
-                      {isAdmin && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            if (confirm('¿Eliminar este documento?')) {
-                              deleteMutation.mutate(doc.id);
-                            }
-                          }}
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+          <div className="space-y-4">
+            {mainCategories.map((mainCat) => (
+              <Card key={mainCat.value} className="border-slate-200 shadow-sm">
+                <Collapsible
+                  open={expandedCategories.includes(mainCat.value)}
+                  onOpenChange={() => toggleCategory(mainCat.value)}
+                >
+                  <CollapsibleTrigger asChild>
+                    <div className="flex items-center justify-between p-6 cursor-pointer hover:bg-slate-50 transition-colors">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-red-100 to-red-200 flex items-center justify-center">
+                          <FolderOpen className="w-6 h-6 text-red-700" />
+                        </div>
+                        <div>
+                          <h2 className="text-xl font-bold text-slate-900">{mainCat.label}</h2>
+                          <p className="text-sm text-slate-500">
+                            {mainCat.subcategories.length} subcategorías
+                          </p>
+                        </div>
+                      </div>
+                      {expandedCategories.includes(mainCat.value) ? (
+                        <ChevronDown className="w-5 h-5 text-slate-400" />
+                      ) : (
+                        <ChevronRight className="w-5 h-5 text-slate-400" />
                       )}
                     </div>
-                  </div>
-                </CardContent>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <div className="px-6 pb-6 space-y-3">
+                      {mainCat.subcategories.map((subcat) => {
+                        const subcatDocs = getDocumentsBySubcategory(subcat.value);
+                        return (
+                          <Card key={subcat.value} className="border-slate-200 bg-slate-50">
+                            <Collapsible
+                              open={expandedSubcategories.includes(subcat.value)}
+                              onOpenChange={() => toggleSubcategory(subcat.value)}
+                            >
+                              <CollapsibleTrigger asChild>
+                                <div className="flex items-center justify-between p-4 cursor-pointer hover:bg-slate-100 transition-colors">
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center border border-slate-200">
+                                      <FileText className="w-5 h-5 text-slate-600" />
+                                    </div>
+                                    <div>
+                                      <h3 className="font-semibold text-slate-900">{subcat.label}</h3>
+                                      <p className="text-xs text-slate-500">
+                                        {subcatDocs.length} {subcatDocs.length === 1 ? 'documento' : 'documentos'}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  {expandedSubcategories.includes(subcat.value) ? (
+                                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                                  ) : (
+                                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                                  )}
+                                </div>
+                              </CollapsibleTrigger>
+                              <CollapsibleContent>
+                                <div className="px-4 pb-4 space-y-2">
+                                  {subcatDocs.length === 0 ? (
+                                    <div className="text-center py-8 text-slate-500 text-sm">
+                                      {isAdmin ? 'No hay documentos. Agrega uno nuevo.' : 'No hay documentos disponibles.'}
+                                    </div>
+                                  ) : (
+                                    subcatDocs.map((doc) => (
+                                      <div
+                                        key={doc.id}
+                                        className="flex items-center justify-between p-3 bg-white rounded-lg border border-slate-200 hover:shadow-sm transition-shadow"
+                                      >
+                                        <div className="flex items-center gap-3 flex-1">
+                                          <FileText className="w-5 h-5 text-slate-400" />
+                                          <div className="flex-1">
+                                            <p className="font-medium text-slate-900">{doc.title}</p>
+                                            {doc.description && (
+                                              <p className="text-xs text-slate-500 line-clamp-1">{doc.description}</p>
+                                            )}
+                                            <Badge variant="outline" className="capitalize text-xs mt-1">
+                                              {doc.target_audience}
+                                            </Badge>
+                                          </div>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                          <a
+                                            href={doc.file_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            download
+                                          >
+                                            <Button size="sm" variant="outline" className="gap-2">
+                                              <Download className="w-4 h-4" />
+                                              Descargar
+                                            </Button>
+                                          </a>
+                                          {isAdmin && (
+                                            <Button
+                                              size="sm"
+                                              variant="ghost"
+                                              onClick={() => {
+                                                if (confirm('¿Eliminar este documento?')) {
+                                                  deleteMutation.mutate(doc.id);
+                                                }
+                                              }}
+                                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                            >
+                                              <Trash2 className="w-4 h-4" />
+                                            </Button>
+                                          )}
+                                        </div>
+                                      </div>
+                                    ))
+                                  )}
+                                </div>
+                              </CollapsibleContent>
+                            </Collapsible>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                  </CollapsibleContent>
+                </Collapsible>
               </Card>
             ))}
           </div>
