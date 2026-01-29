@@ -405,7 +405,7 @@ export default function Documents() {
         ) : (
           <div className="space-y-6">
             {Object.entries(documentStructure).map(([moduleKey, module]) => (
-              <Card key={moduleKey} className="border-pink-300 shadow-md">
+              <Card key={moduleKey} className="border-slate-300 shadow-md">
                 <Collapsible
                   open={expandedModules.includes(moduleKey)}
                   onOpenChange={() => toggleModule(moduleKey)}
@@ -431,7 +431,7 @@ export default function Documents() {
                     </div>
                   </CollapsibleTrigger>
                   <CollapsibleContent>
-                    <div className="p-4 space-y-3 bg-gradient-to-b from-pink-50 to-white">
+                    <div className="p-4 space-y-3 bg-slate-50">
                       {module.categories.map((category) => {
                         const categoryDocs = getDocumentsByCategory(moduleKey, category.value);
                         return (
