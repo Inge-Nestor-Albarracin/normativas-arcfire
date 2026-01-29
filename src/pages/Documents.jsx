@@ -40,6 +40,48 @@ import {
 } from "@/components/ui/collapsible";
 
 const documentStructure = {
+  sig: {
+    label: 'SIG',
+    hasSubcategories: true,
+    categories: [
+      { 
+        value: 'calidad', 
+        label: 'Calidad',
+        subcategories: [
+          { value: 'politicas', label: 'Políticas' },
+          { value: 'procedimientos_sub', label: 'Procedimientos' },
+          { value: 'programas', label: 'Programas' },
+          { value: 'manuales_guias_reglamentos_sub', label: 'Manuales / Guías / Reglamentos' },
+          { value: 'formatos_sub', label: 'Formatos' },
+          { value: 'documentos_registros_sub', label: 'Documentos y Registros' }
+        ]
+      },
+      { 
+        value: 'ambiental', 
+        label: 'Ambiental',
+        subcategories: [
+          { value: 'politicas', label: 'Políticas' },
+          { value: 'procedimientos_sub', label: 'Procedimientos' },
+          { value: 'programas', label: 'Programas' },
+          { value: 'manuales_guias_reglamentos_sub', label: 'Manuales / Guías / Reglamentos' },
+          { value: 'formatos_sub', label: 'Formatos' },
+          { value: 'documentos_registros_sub', label: 'Documentos y Registros' }
+        ]
+      },
+      { 
+        value: 'sg_sst', 
+        label: 'SG-SST',
+        subcategories: [
+          { value: 'politicas', label: 'Políticas' },
+          { value: 'procedimientos_sub', label: 'Procedimientos' },
+          { value: 'programas', label: 'Programas' },
+          { value: 'manuales_guias_reglamentos_sub', label: 'Manuales / Guías / Reglamentos' },
+          { value: 'formatos_sub', label: 'Formatos' },
+          { value: 'documentos_registros_sub', label: 'Documentos y Registros' }
+        ]
+      }
+    ]
+  },
   gestion_estrategica: {
     label: 'Gestión Estratégica',
     categories: [
@@ -128,10 +170,12 @@ export default function Documents() {
     title: '',
     description: '',
     file_url: '',
-    main_module: 'gestion_estrategica',
-    main_category: 'desplegables_politicas',
+    main_module: 'sig',
+    main_category: 'calidad',
+    subcategory: 'politicas',
     target_audience: 'todos'
   });
+  const [expandedSubcategories, setExpandedSubcategories] = useState([]);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -170,8 +214,9 @@ export default function Documents() {
       title: '',
       description: '',
       file_url: '',
-      main_module: 'gestion_estrategica',
-      main_category: 'desplegables_politicas',
+      main_module: 'sig',
+      main_category: 'calidad',
+      subcategory: 'politicas',
       target_audience: 'todos'
     });
   };
@@ -192,8 +237,20 @@ export default function Documents() {
     );
   };
 
+  const toggleSubcategory = (subcategoryId) => {
+    setExpandedSubcategories(prev => 
+      prev.includes(subcategoryId) 
+        ? prev.filter(s => s !== subcategoryId)
+        : [...prev, subcategoryId]
+    );
+  };
+
   const getDocumentsByCategory = (module, category) => {
-    return filteredDocuments.filter((doc) => doc.main_module === module && doc.main_category === category);
+    return filteredDocuments.filter((doc) => doc.main_module === module && doc.main_category === category && !doc.subcategory);
+  };
+
+  const getDocumentsBySubcategory = (module, category, subcategory) => {
+    return filteredDocuments.filter((doc) => doc.main_module === module && doc.main_category === category && doc.subcategory === subcategory);
   };
 
   const handleFileUpload = async (e) => {
@@ -287,10 +344,14 @@ export default function Documents() {
                     <Select
                       value={formData.main_module}
                       onValueChange={(value) => {
+                        const module = documentStructure[value];
+                        const firstCategory = module?.categories[0];
+                        const firstSubcategory = firstCategory?.subcategories?.[0];
                         setFormData({ 
                           ...formData, 
                           main_module: value,
-                          main_category: 'desplegables_politicas'
+                          main_category: firstCategory?.value || 'desplegables_politicas',
+                          subcategory: firstSubcategory?.value || undefined
                         });
                       }}
                     >
@@ -310,9 +371,12 @@ export default function Documents() {
                     <Select
                       value={formData.main_category}
                       onValueChange={(value) => {
+                        const category = documentStructure[formData.main_module]?.categories.find(c => c.value === value);
+                        const firstSubcategory = category?.subcategories?.[0];
                         setFormData({ 
                           ...formData, 
-                          main_category: value
+                          main_category: value,
+                          subcategory: firstSubcategory?.value || undefined
                         });
                       }}
                     >
@@ -326,6 +390,32 @@ export default function Documents() {
                       </SelectContent>
                     </Select>
                   </div>
+
+                  {documentStructure[formData.main_module]?.hasSubcategories && (
+                    <div>
+                      <Label>Subcategoría</Label>
+                      <Select
+                        value={formData.subcategory}
+                        onValueChange={(value) => {
+                          setFormData({ 
+                            ...formData, 
+                            subcategory: value
+                          });
+                        }}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {documentStructure[formData.main_module]?.categories
+                            .find(c => c.value === formData.main_category)
+                            ?.subcategories?.map(sub => (
+                              <SelectItem key={sub.value} value={sub.value}>{sub.label}</SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
 
                   <div>
                     <Label>Archivo PDF *</Label>
@@ -433,6 +523,132 @@ export default function Documents() {
                   <CollapsibleContent>
                     <div className="p-4 space-y-3 bg-slate-50">
                       {module.categories.map((category) => {
+                        // Si tiene subcategorías, mostrar estructura anidada
+                        if (module.hasSubcategories && category.subcategories) {
+                          return (
+                            <Card key={category.value} className="border-slate-200 shadow-sm">
+                              <Collapsible
+                                open={expandedCategories.includes(`${moduleKey}_${category.value}`)}
+                                onOpenChange={() => toggleCategory(`${moduleKey}_${category.value}`)}
+                              >
+                                <CollapsibleTrigger asChild>
+                                  <div className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 transition-colors">
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                                        <FolderOpen className="w-5 h-5 text-blue-700" />
+                                      </div>
+                                      <div>
+                                        <h3 className="font-bold text-slate-900">{category.label}</h3>
+                                        <p className="text-xs text-slate-500">
+                                          {category.subcategories.length} subcategorías
+                                        </p>
+                                      </div>
+                                    </div>
+                                    {expandedCategories.includes(`${moduleKey}_${category.value}`) ? (
+                                      <ChevronDown className="w-4 h-4 text-slate-400" />
+                                    ) : (
+                                      <ChevronRight className="w-4 h-4 text-slate-400" />
+                                    )}
+                                  </div>
+                                </CollapsibleTrigger>
+                                <CollapsibleContent>
+                                  <div className="px-4 pb-4 space-y-2">
+                                    {category.subcategories.map((subcategory) => {
+                                      const subcatDocs = getDocumentsBySubcategory(moduleKey, category.value, subcategory.value);
+                                      return (
+                                        <Card key={subcategory.value} className="border-slate-200 bg-slate-50">
+                                          <Collapsible
+                                            open={expandedSubcategories.includes(`${moduleKey}_${category.value}_${subcategory.value}`)}
+                                            onOpenChange={() => toggleSubcategory(`${moduleKey}_${category.value}_${subcategory.value}`)}
+                                          >
+                                            <CollapsibleTrigger asChild>
+                                              <div className="flex items-center justify-between p-3 cursor-pointer hover:bg-white transition-colors">
+                                                <div className="flex items-center gap-2">
+                                                  <div className="w-8 h-8 rounded-lg bg-green-200 flex items-center justify-center">
+                                                    <FileText className="w-4 h-4 text-green-700" />
+                                                  </div>
+                                                  <div>
+                                                    <h4 className="font-semibold text-sm text-slate-900">{subcategory.label}</h4>
+                                                    <p className="text-xs text-slate-500">
+                                                      {subcatDocs.length} {subcatDocs.length === 1 ? 'documento' : 'documentos'}
+                                                    </p>
+                                                  </div>
+                                                </div>
+                                                {expandedSubcategories.includes(`${moduleKey}_${category.value}_${subcategory.value}`) ? (
+                                                  <ChevronDown className="w-4 h-4 text-slate-400" />
+                                                ) : (
+                                                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                                                )}
+                                              </div>
+                                            </CollapsibleTrigger>
+                                            <CollapsibleContent>
+                                              <div className="px-3 pb-3 space-y-2">
+                                                {subcatDocs.length === 0 ? (
+                                                  <div className="text-center py-6 text-slate-500 text-xs">
+                                                    {isAdmin ? 'No hay documentos.' : 'No hay documentos disponibles.'}
+                                                  </div>
+                                                ) : (
+                                                  subcatDocs.map((doc) => (
+                                                    <div
+                                                      key={doc.id}
+                                                      className="flex items-center justify-between p-2 bg-white rounded-lg border border-slate-200 hover:shadow-sm transition-shadow"
+                                                    >
+                                                      <div className="flex items-center gap-2 flex-1">
+                                                        <FileText className="w-4 h-4 text-slate-400" />
+                                                        <div className="flex-1">
+                                                          <p className="text-sm font-medium text-slate-900">{doc.title}</p>
+                                                          {doc.description && (
+                                                            <p className="text-xs text-slate-500 line-clamp-1">{doc.description}</p>
+                                                          )}
+                                                          <Badge variant="outline" className="capitalize text-xs mt-1">
+                                                            {doc.target_audience}
+                                                          </Badge>
+                                                        </div>
+                                                      </div>
+                                                      <div className="flex items-center gap-2">
+                                                        <a
+                                                          href={doc.file_url}
+                                                          target="_blank"
+                                                          rel="noopener noreferrer"
+                                                          download
+                                                        >
+                                                          <Button size="sm" variant="outline" className="gap-2 text-xs h-8">
+                                                            <Download className="w-3 h-3" />
+                                                            Descargar
+                                                          </Button>
+                                                        </a>
+                                                        {isAdmin && (
+                                                          <Button
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            onClick={() => {
+                                                              if (confirm('¿Eliminar este documento?')) {
+                                                                deleteMutation.mutate(doc.id);
+                                                              }
+                                                            }}
+                                                            className="text-red-600 hover:text-red-700 hover:bg-red-50 h-8"
+                                                          >
+                                                            <Trash2 className="w-3 h-3" />
+                                                          </Button>
+                                                        )}
+                                                      </div>
+                                                    </div>
+                                                  ))
+                                                )}
+                                              </div>
+                                            </CollapsibleContent>
+                                          </Collapsible>
+                                        </Card>
+                                      );
+                                    })}
+                                  </div>
+                                </CollapsibleContent>
+                              </Collapsible>
+                            </Card>
+                          );
+                        }
+                        
+                        // Sin subcategorías (módulos normales)
                         const categoryDocs = getDocumentsByCategory(moduleKey, category.value);
                         return (
                           <Card key={category.value} className="border-slate-200 shadow-sm">
