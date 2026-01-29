@@ -534,89 +534,23 @@ export default function Documents() {
                                 {category.subcategories.map((subcat) => {
                                   const subcatDocs = getDocumentsBySubcategory(subcat.value);
                                   return (
-                                    <Card key={subcat.value} className="border-slate-200 bg-slate-50">
-                                      <Collapsible
-                                        open={expandedSubcategories.includes(subcat.value)}
-                                        onOpenChange={() => toggleSubcategory(subcat.value)}
-                                      >
-                                        <CollapsibleTrigger asChild>
-                                          <div className="flex items-center justify-between p-4 cursor-pointer hover:bg-slate-100 transition-colors">
-                                            <div className="flex items-center gap-3">
-                                              <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center border border-slate-200">
-                                                <FileText className="w-5 h-5 text-slate-600" />
-                                              </div>
-                                              <div>
-                                                <h4 className="font-semibold text-slate-900">{subcat.label}</h4>
-                                                <p className="text-xs text-slate-500">
-                                                  {subcatDocs.length} {subcatDocs.length === 1 ? 'documento' : 'documentos'}
-                                                </p>
-                                              </div>
-                                            </div>
-                                            {expandedSubcategories.includes(subcat.value) ? (
-                                              <ChevronDown className="w-4 h-4 text-slate-400" />
-                                            ) : (
-                                              <ChevronRight className="w-4 h-4 text-slate-400" />
-                                            )}
-                                          </div>
-                                        </CollapsibleTrigger>
-                                        <CollapsibleContent>
-                                          <div className="px-4 pb-4 space-y-2">
-                                            {subcatDocs.length === 0 ? (
-                                              <div className="text-center py-8 text-slate-500 text-sm">
-                                                {isAdmin ? 'No hay documentos. Agrega uno nuevo.' : 'No hay documentos disponibles.'}
-                                              </div>
-                                            ) : (
-                                              subcatDocs.map((doc) => (
-                                                <div
-                                                  key={doc.id}
-                                                  className="flex items-center justify-between p-3 bg-white rounded-lg border border-slate-200 hover:shadow-sm transition-shadow"
-                                                >
-                                                  <div className="flex items-center gap-3 flex-1">
-                                                    <FileText className="w-5 h-5 text-slate-400" />
-                                                    <div className="flex-1">
-                                                      <p className="font-medium text-slate-900">{doc.title}</p>
-                                                      {doc.description && (
-                                                        <p className="text-xs text-slate-500 line-clamp-1">{doc.description}</p>
-                                                      )}
-                                                      <Badge variant="outline" className="capitalize text-xs mt-1">
-                                                        {doc.target_audience}
-                                                      </Badge>
-                                                    </div>
-                                                  </div>
-                                                  <div className="flex items-center gap-2">
-                                                    <a
-                                                      href={doc.file_url}
-                                                      target="_blank"
-                                                      rel="noopener noreferrer"
-                                                      download
-                                                    >
-                                                      <Button size="sm" variant="outline" className="gap-2">
-                                                        <Download className="w-4 h-4" />
-                                                        Descargar
-                                                      </Button>
-                                                    </a>
-                                                    {isAdmin && (
-                                                      <Button
-                                                        size="sm"
-                                                        variant="ghost"
-                                                        onClick={() => {
-                                                          if (confirm('¿Eliminar este documento?')) {
-                                                            deleteMutation.mutate(doc.id);
-                                                          }
-                                                        }}
-                                                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                                                      >
-                                                        <Trash2 className="w-4 h-4" />
-                                                      </Button>
-                                                    )}
-                                                  </div>
-                                                </div>
-                                              ))
-                                            )}
-                                          </div>
-                                        </CollapsibleContent>
-                                      </Collapsible>
-                                    </Card>
+                                    <div 
+                                      key={subcat.value} 
+                                      className="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+                                    >
+                                      <div className="flex items-center gap-3">
+                                        <div className="w-10 h-10 rounded-lg bg-slate-50 flex items-center justify-center border border-slate-200">
+                                          <FileText className="w-5 h-5 text-slate-600" />
+                                        </div>
+                                        <div>
+                                          <h4 className="font-semibold text-slate-900">{subcat.label}</h4>
+                                          <p className="text-xs text-slate-500">
+                                            {subcatDocs.length} {subcatDocs.length === 1 ? 'documento' : 'documentos'}
+                                          </p>
+                                        </div>
+                                      </div>
+                                      <ChevronRight className="w-4 h-4 text-slate-400" />
+                                    </div>
                                   );
                                 })}
                               </div>
