@@ -403,44 +403,6 @@ export default function EmployeeProfile() {
                 </CardContent>
               </Card>
 
-              {/* Records list + add button */}
-              <Card className="border-0 shadow-sm">
-                <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle className="text-base">Registros</CardTitle>
-                  {isAdmin && (
-                    <Button size="sm" onClick={() => setIsTimeDebtDialogOpen(true)}>
-                      <Plus className="w-4 h-4 mr-1" /> Añadir registro
-                    </Button>
-                  )}
-                </CardHeader>
-                <CardContent>
-                  {timeDebts.length === 0 ? (
-                    <p className="text-center text-slate-400 py-8">No hay registros de tiempo</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {[...timeDebts].sort((a, b) => b.date?.localeCompare(a.date)).map((t) => (
-                        <div key={t.id} className="flex items-center justify-between p-3 rounded-lg border border-slate-100">
-                          <div>
-                            <p className="text-sm font-medium text-slate-800">{t.date}</p>
-                            <p className="text-xs text-slate-500">{t.reason || 'Sin descripción'}</p>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className={`font-semibold text-sm ${t.minutes > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                              {t.minutes > 0 ? '+' : ''}{t.minutes} min
-                            </span>
-                            {isAdmin && (
-                              <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-red-500"
-                                onClick={() => deleteTimeDebtMutation.mutate(t.id)}>
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
             </div>
           </TabsContent>
         </Tabs>
