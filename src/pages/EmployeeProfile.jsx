@@ -312,27 +312,47 @@ export default function EmployeeProfile() {
             <div className="space-y-6">
               {/* Summary */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Card className="border-0 shadow-sm">
-                  <CardContent className="py-6 text-center">
-                    <p className="text-sm text-slate-500 mb-1">Total tiempo que debe</p>
-                    <p className={`text-4xl font-bold ${totalDebtMinutes > 0 ? 'text-red-600' : totalDebtMinutes < 0 ? 'text-green-600' : 'text-slate-400'}`}>
-                      {Math.abs(totalDebtMinutes)} min
-                    </p>
-                    <p className="text-sm text-slate-400 mt-1">
-                      {totalDebtMinutes > 0 ? 'Debe tiempo' : totalDebtMinutes < 0 ? 'Tiempo a favor' : 'Sin deuda'}
-                    </p>
-                  </CardContent>
-                </Card>
-                <Card className="border-0 shadow-sm">
-                  <CardContent className="py-6 text-center">
-                    <p className="text-sm text-slate-500 mb-1">Equivalente en horas</p>
-                    <p className={`text-4xl font-bold ${totalDebtMinutes > 0 ? 'text-red-600' : 'text-slate-400'}`}>
-                      {(Math.abs(totalDebtMinutes) / 60).toFixed(1)} h
-                    </p>
-                    <p className="text-sm text-slate-400 mt-1">{timeDebts.length} registros en total</p>
-                  </CardContent>
-                </Card>
+...
               </div>
+
+              {/* Records list + add button */}
+              <Card className="border-0 shadow-sm">
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <CardTitle className="text-base">Registros</CardTitle>
+                  {isAdmin && (
+                    <Button size="sm" onClick={() => setIsTimeDebtDialogOpen(true)}>
+                      <Plus className="w-4 h-4 mr-1" /> Añadir registro
+                    </Button>
+                  )}
+                </CardHeader>
+                <CardContent>
+                  {timeDebts.length === 0 ? (
+                    <p className="text-center text-slate-400 py-8">No hay registros de tiempo</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {[...timeDebts].sort((a, b) => b.date?.localeCompare(a.date)).map((t) => (
+                        <div key={t.id} className="flex items-center justify-between p-3 rounded-lg border border-slate-100">
+                          <div>
+                            <p className="text-sm font-medium text-slate-800">{t.date}</p>
+                            <p className="text-xs text-slate-500">{t.reason || 'Sin descripción'}</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className={`font-semibold text-sm ${t.minutes > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                              {t.minutes > 0 ? '+' : ''}{t.minutes} min
+                            </span>
+                            {isAdmin && (
+                              <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-red-500"
+                                onClick={() => deleteTimeDebtMutation.mutate(t.id)}>
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
 
               {/* Calendar */}
               <Card className="border-0 shadow-sm">
