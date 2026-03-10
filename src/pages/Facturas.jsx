@@ -302,7 +302,6 @@ export default function Facturas() {
                     id="invoice-upload"
                     type="file"
                     accept="image/*,application/pdf"
-                    capture="environment"
                     className="hidden"
                     onChange={handleImageChange}
                   />
