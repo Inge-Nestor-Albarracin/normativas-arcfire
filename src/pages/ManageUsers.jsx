@@ -28,6 +28,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { createPageUrl } from '@/utils';
+import { Link } from 'react-router-dom';
 import { 
   UserPlus, 
   Pencil, 
@@ -35,7 +37,8 @@ import {
   User,
   AlertCircle,
   Building2,
-  Mail
+  Mail,
+  ExternalLink
 } from 'lucide-react';
 import { toast } from 'sonner';
 
