@@ -52,7 +52,7 @@ export default function Layout({ children, currentPageName }) {
   { name: 'Evaluaciones Admin', page: 'AdminEvaluations', icon: FileText, adminOnly: true },
   { name: 'Capacitaciones', page: 'ManageTrainings', icon: Video, adminOnly: true },
   { name: 'Empleados', page: 'ManageUsers', icon: Users, adminOnly: true },
-  { name: 'Facturas', page: 'Facturas', icon: Receipt, adminOnly: true }];
+  { name: 'Facturas', page: 'Facturas', icon: Receipt, adminOnly: false }];
 
 
   const filteredNav = navigation.filter((item) => {
