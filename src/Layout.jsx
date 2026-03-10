@@ -23,7 +23,8 @@ import {
   ChevronDown,
   Shield,
   FileText,
-  FolderOpen } from
+  FolderOpen,
+  Receipt } from
 'lucide-react';
 import { cn } from "@/lib/utils";
 
@@ -50,7 +51,8 @@ export default function Layout({ children, currentPageName }) {
   { name: 'Dashboard', page: 'AdminDashboard', icon: LayoutDashboard, adminOnly: true },
   { name: 'Evaluaciones Admin', page: 'AdminEvaluations', icon: FileText, adminOnly: true },
   { name: 'Capacitaciones', page: 'ManageTrainings', icon: Video, adminOnly: true },
-  { name: 'Empleados', page: 'ManageUsers', icon: Users, adminOnly: true }];
+  { name: 'Empleados', page: 'ManageUsers', icon: Users, adminOnly: true },
+  { name: 'Facturas', page: 'Facturas', icon: Receipt, adminOnly: true }];
 
 
   const filteredNav = navigation.filter((item) => {

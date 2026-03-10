@@ -56,6 +56,7 @@ import ManageTrainings from './pages/ManageTrainings';
 import ManageUsers from './pages/ManageUsers';
 import Requests from './pages/Requests';
 import TrainingDetail from './pages/TrainingDetail';
+import Facturas from './pages/Facturas';
 import __Layout from './Layout.jsx';
 
 
@@ -69,6 +70,7 @@ export const PAGES = {
     "ManageUsers": ManageUsers,
     "Requests": Requests,
     "TrainingDetail": TrainingDetail,
+    "Facturas": Facturas,
 }
 
 export const pagesConfig = {
