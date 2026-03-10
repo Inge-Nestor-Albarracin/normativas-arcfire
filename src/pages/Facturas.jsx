@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Camera, Upload, FileText, Download, Loader2, Trash2, Receipt, Sparkles, Save } from 'lucide-react';
+import { Camera, Upload, FileText, Download, Loader2, Trash2, Receipt, Sparkles, Save, BarChart2 } from 'lucide-react';
+import FacturasDashboard from '@/components/facturas/FacturasDashboard';
 import { toast } from 'sonner';
 import { jsPDF } from 'jspdf';
 
@@ -243,6 +244,10 @@ export default function Facturas() {
           <TabsList className="mb-6">
             <TabsTrigger value="nueva">Nueva Factura</TabsTrigger>
             <TabsTrigger value="historial">Historial ({invoices.length})</TabsTrigger>
+            <TabsTrigger value="dashboard" className="gap-1.5">
+              <BarChart2 className="w-4 h-4" />
+              Dashboard
+            </TabsTrigger>
           </TabsList>
 
           {/* NUEVA FACTURA */}
@@ -439,6 +444,11 @@ export default function Facturas() {
                 </CardContent>
               </Card>
             </div>
+          </TabsContent>
+
+          {/* DASHBOARD */}
+          <TabsContent value="dashboard">
+            <FacturasDashboard invoices={invoices} />
           </TabsContent>
 
           {/* HISTORIAL */}
