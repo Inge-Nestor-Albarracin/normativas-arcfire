@@ -51,7 +51,11 @@ export default function Facturas() {
     const file = e.target.files?.[0];
     if (!file) return;
     setImageFile(file);
-    setImagePreviewUrl(URL.createObjectURL(file));
+    if (file.type === 'application/pdf') {
+      setImagePreviewUrl(null);
+    } else {
+      setImagePreviewUrl(URL.createObjectURL(file));
+    }
     setInvoiceData(null);
   };
 
@@ -253,13 +257,21 @@ export default function Facturas() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {imagePreviewUrl ? (
+                  {imageFile ? (
                     <div className="relative">
-                      <img
-                        src={imagePreviewUrl}
-                        alt="Factura"
-                        className="w-full rounded-lg border border-slate-200 max-h-80 object-contain bg-slate-50"
-                      />
+                      {imagePreviewUrl ? (
+                        <img
+                          src={imagePreviewUrl}
+                          alt="Factura"
+                          className="w-full rounded-lg border border-slate-200 max-h-80 object-contain bg-slate-50"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center p-10 border border-slate-200 rounded-xl bg-slate-50">
+                          <FileText className="w-12 h-12 text-red-500 mb-2" />
+                          <p className="font-medium text-slate-700">{imageFile.name}</p>
+                          <p className="text-xs text-slate-400 mt-1">PDF listo para procesar</p>
+                        </div>
+                      )}
                       <Button
                         variant="ghost"
                         size="sm"
@@ -276,7 +288,7 @@ export default function Facturas() {
                     >
                       <Receipt className="w-14 h-14 text-slate-400 mb-3" />
                       <span className="text-base font-semibold text-slate-700">Subir foto de la factura</span>
-                      <span className="text-sm text-slate-500 mt-1">JPG, PNG • Click o arrastra aquí</span>
+                      <span className="text-sm text-slate-500 mt-1">JPG, PNG, PDF • Click o arrastra aquí</span>
                       <span className="text-xs text-slate-400 mt-2 text-center">También puedes usar la cámara de tu celular</span>
                     </Label>
                   )}
@@ -284,7 +296,7 @@ export default function Facturas() {
                   <input
                     id="invoice-upload"
                     type="file"
-                    accept="image/*"
+                    accept="image/*,application/pdf"
                     capture="environment"
                     className="hidden"
                     onChange={handleImageChange}
