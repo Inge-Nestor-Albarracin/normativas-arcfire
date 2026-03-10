@@ -242,9 +242,17 @@ export default function EmployeeProfile() {
                       <p className="font-medium text-slate-800 truncate">{profile.job_description_name || 'Descriptivo del cargo'}</p>
                       <p className="text-sm text-slate-500">Documento del cargo y responsabilidades</p>
                     </div>
-                    <a href={profile.job_description_url} target="_blank" rel="noopener noreferrer">
-                      <Button variant="outline" size="sm">Ver PDF</Button>
-                    </a>
+                    <div className="flex gap-2">
+                      <a href={profile.job_description_url} target="_blank" rel="noopener noreferrer">
+                        <Button variant="outline" size="sm">Ver PDF</Button>
+                      </a>
+                      {isAdmin && (
+                        <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          onClick={() => updateProfileMutation.mutate({ job_description_url: null, job_description_name: null })}>
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 ) : (
                   <div className="text-center py-12 text-slate-400">
