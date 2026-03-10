@@ -24,7 +24,8 @@ import {
   Shield,
   FileText,
   FolderOpen,
-  Receipt } from
+  Receipt,
+  UserCircle } from
 'lucide-react';
 import { cn } from "@/lib/utils";
 
