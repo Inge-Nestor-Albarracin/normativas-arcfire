@@ -277,14 +277,22 @@ export default function ManageUsers() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleEdit(u)}
-                      >
-                        <Pencil className="w-4 h-4 mr-1" />
-                        Editar
-                      </Button>
+                      <div className="flex items-center justify-end gap-1">
+                        <Link to={createPageUrl(`EmployeeProfile?email=${u.email}`)}>
+                          <Button variant="ghost" size="sm">
+                            <ExternalLink className="w-4 h-4 mr-1" />
+                            Ver perfil
+                          </Button>
+                        </Link>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleEdit(u)}
+                        >
+                          <Pencil className="w-4 h-4 mr-1" />
+                          Editar
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
