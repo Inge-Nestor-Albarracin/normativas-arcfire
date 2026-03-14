@@ -74,6 +74,12 @@ export default function EmployeeProfile() {
     enabled: !!viewingEmail
   });
 
+  const { data: myInvoices = [] } = useQuery({
+    queryKey: ['invoices-profile', viewingEmail],
+    queryFn: () => base44.entities.Invoice.filter({ uploaded_by_email: viewingEmail }),
+    enabled: !!viewingEmail
+  });
+
   const { data: timeDebts = [] } = useQuery({
     queryKey: ['time-debts', viewingEmail],
     queryFn: () => base44.entities.TimeDebt.filter({ user_email: viewingEmail }),
