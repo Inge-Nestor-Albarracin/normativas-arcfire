@@ -196,6 +196,9 @@ export default function EmployeeProfile() {
             <TabsTrigger value="tiempo" className="gap-1.5">
               <Clock className="w-4 h-4" /> Tiempo Debe
             </TabsTrigger>
+            <TabsTrigger value="facturas" className="gap-1.5">
+              <Receipt className="w-4 h-4" /> Facturas
+            </TabsTrigger>
           </TabsList>
 
           {/* VACACIONES */}
