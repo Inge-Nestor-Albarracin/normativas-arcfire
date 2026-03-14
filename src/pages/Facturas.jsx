@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Camera, Upload, FileText, Download, Loader2, Trash2, Receipt, Sparkles, Save, BarChart2 } from 'lucide-react';
+import { Camera, Upload, FileText, Download, Loader2, Trash2, Receipt, Sparkles, Save, BarChart2, Users } from 'lucide-react';
 import FacturasDashboard from '@/components/facturas/FacturasDashboard';
 import PersonalDashboard from '@/components/facturas/PersonalDashboard';
 import { toast } from 'sonner';
@@ -15,12 +15,6 @@ import { jsPDF } from 'jspdf';
 
 export default function Facturas() {
   const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    base44.auth.me().then(setUser);
-  }, []);
-
-  const _dupEffect = null; // placeholder to avoid duplicate
   const [imageFile, setImageFile] = useState(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -119,7 +113,13 @@ export default function Facturas() {
   const handleSave = () => {
     if (!invoiceData) return;
     const { items, ...rest } = invoiceData;
-    saveMutation.mutate({ ...rest, items_json: JSON.stringify(items || []), status: 'procesada' });
+    saveMutation.mutate({
+      ...rest,
+      items_json: JSON.stringify(items || []),
+      status: 'procesada',
+      uploaded_by_name: user?.full_name || '',
+      uploaded_by_email: user?.email || ''
+    });
   };
 
   const formatNum = (num) => {
