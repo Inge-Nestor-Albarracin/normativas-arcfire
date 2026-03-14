@@ -533,6 +533,26 @@ export default function EmployeeProfile() {
         </DialogContent>
       </Dialog>
 
+      {/* Budget Dialog */}
+      <Dialog open={isBudgetDialogOpen} onOpenChange={setIsBudgetDialogOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Editar presupuesto mensual</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Presupuesto mensual (COP)</Label>
+              <Input type="number" min="0" value={monthlyBudget} onChange={(e) => setMonthlyBudget(e.target.value)} placeholder="Ej: 500000" />
+              <p className="text-xs text-slate-400 mt-1">Presupuesto asignado para caja menor este empleado</p>
+            </div>
+            <div className="flex justify-end gap-3">
+              <Button variant="outline" onClick={() => setIsBudgetDialogOpen(false)}>Cancelar</Button>
+              <Button className="bg-red-600 hover:bg-red-700" onClick={() => { updateProfileMutation.mutate({ monthly_budget: Number(monthlyBudget) }); setIsBudgetDialogOpen(false); }}>
+                Guardar
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Time Debt Dialog */}
       <Dialog open={isTimeDebtDialogOpen} onOpenChange={setIsTimeDebtDialogOpen}>
         <DialogContent>
