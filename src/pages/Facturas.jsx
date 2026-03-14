@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Camera, Upload, FileText, Download, Loader2, Trash2, Receipt, Sparkles, Save, BarChart2 } from 'lucide-react';
 import FacturasDashboard from '@/components/facturas/FacturasDashboard';
+import PersonalDashboard from '@/components/facturas/PersonalDashboard';
 import { toast } from 'sonner';
 import { jsPDF } from 'jspdf';
 

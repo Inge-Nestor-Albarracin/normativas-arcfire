@@ -25,6 +25,8 @@ export default function EmployeeProfile() {
   const [currentUser, setCurrentUser] = useState(null);
   const [targetUser, setTargetUser] = useState(null);
   const [calendarMonth, setCalendarMonth] = useState(new Date());
+  const [isBudgetDialogOpen, setIsBudgetDialogOpen] = useState(false);
+  const [monthlyBudget, setMonthlyBudget] = useState('');
   const [isVacationDialogOpen, setIsVacationDialogOpen] = useState(false);
   const [isTimeDebtDialogOpen, setIsTimeDebtDialogOpen] = useState(false);
   const [isDescriptiveDialogOpen, setIsDescriptiveDialogOpen] = useState(false);
