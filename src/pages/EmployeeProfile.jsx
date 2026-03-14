@@ -467,6 +467,15 @@ export default function EmployeeProfile() {
                 </Card>
               </div>
 
+              {/* Budget signature flow */}
+              <div>
+                <h3 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+                  <Wallet className="w-4 h-4 text-amber-500" />
+                  Presupuestos asignados
+                </h3>
+                <BudgetSignature userEmail={viewingEmail} userName={targetUser?.full_name} isAdmin={isAdmin} />
+              </div>
+
               {/* Invoices list */}
               <Card className="border-0 shadow-sm">
                 <CardHeader>
