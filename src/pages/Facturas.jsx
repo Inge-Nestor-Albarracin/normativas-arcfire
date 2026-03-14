@@ -259,6 +259,12 @@ export default function Facturas() {
                 Dashboard
               </TabsTrigger>
             )}
+            {user?.role === 'admin' && (
+              <TabsTrigger value="personal" className="gap-1.5">
+                <Users className="w-4 h-4" />
+                Personal
+              </TabsTrigger>
+            )}
           </TabsList>
 
           {/* NUEVA FACTURA */}
@@ -459,6 +465,11 @@ export default function Facturas() {
           {/* DASHBOARD */}
           <TabsContent value="dashboard">
             <FacturasDashboard invoices={invoices} />
+          </TabsContent>
+
+          {/* PERSONAL */}
+          <TabsContent value="personal">
+            <PersonalDashboard />
           </TabsContent>
 
           {/* HISTORIAL */}
