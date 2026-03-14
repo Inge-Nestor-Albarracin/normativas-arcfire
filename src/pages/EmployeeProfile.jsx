@@ -416,6 +416,89 @@ export default function EmployeeProfile() {
 
             </div>
           </TabsContent>
+          {/* FACTURAS */}
+          <TabsContent value="facturas">
+            <div className="space-y-6">
+              {/* Budget summary */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <Card className="border-0 shadow-sm">
+                  <CardContent className="py-5 text-center">
+                    <p className="text-xs text-slate-500 mb-1">Total gastado (histórico)</p>
+                    <p className="text-3xl font-bold text-slate-900">
+                      ${myInvoices.reduce((s, i) => s + (Number(i.total) || 0), 0).toLocaleString('es-CO')}
+                    </p>
+                    <p className="text-xs text-slate-400 mt-1">{myInvoices.length} facturas emitidas</p>
+                  </CardContent>
+                </Card>
+                <Card className="border-0 shadow-sm">
+                  <CardContent className="py-5 text-center">
+                    <p className="text-xs text-slate-500 mb-1">Gastado este mes</p>
+                    <p className="text-3xl font-bold text-red-600">
+                      ${(() => {
+                        const now = new Date();
+                        return myInvoices.filter(inv => {
+                          const d = new Date(inv.date || inv.created_date);
+                          return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+                        }).reduce((s, i) => s + (Number(i.total) || 0), 0).toLocaleString('es-CO');
+                      })()}
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card className="border-0 shadow-sm">
+                  <CardContent className="py-5">
+                    <div className="flex items-center justify-between mb-2">
+                      <div>
+                        <p className="text-xs text-slate-500">Presupuesto mensual</p>
+                        <p className="text-3xl font-bold text-slate-900">
+                          ${(profile?.monthly_budget || 0).toLocaleString('es-CO')}
+                        </p>
+                      </div>
+                      {isAdmin && (
+                        <Button size="sm" variant="outline" onClick={() => { setMonthlyBudget(profile?.monthly_budget || ''); setIsBudgetDialogOpen(true); }}>
+                          <Pencil className="w-3.5 h-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                    {!profile?.monthly_budget && (
+                      <p className="text-xs text-slate-400">Sin presupuesto asignado</p>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Invoices list */}
+              <Card className="border-0 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Receipt className="w-4 h-4 text-red-500" />
+                    Facturas emitidas
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {myInvoices.length === 0 ? (
+                    <div className="text-center py-10 text-slate-400">
+                      <Receipt className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                      <p>No hay facturas emitidas por esta persona</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {[...myInvoices].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(inv => (
+                        <div key={inv.id} className="flex items-center justify-between p-3 rounded-lg border border-slate-100">
+                          <div>
+                            <p className="text-sm font-medium text-slate-800">{inv.supplier_name || 'Sin proveedor'}</p>
+                            <p className="text-xs text-slate-500">{inv.date || '-'} {inv.invoice_number ? `· N° ${inv.invoice_number}` : ''}</p>
+                          </div>
+                          <span className="font-semibold text-sm text-slate-800">
+                            ${(Number(inv.total) || 0).toLocaleString('es-CO')}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
         </Tabs>
       </div>
 
