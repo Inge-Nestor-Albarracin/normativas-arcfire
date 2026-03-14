@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   Umbrella, FileText, CalendarCheck, Clock, User,
-  Pencil, Plus, Trash2, ChevronLeft, ChevronRight, AlertCircle, Upload, Receipt, Wallet
+  Pencil, Plus, Trash2, ChevronLeft, ChevronRight, AlertCircle, Upload, Receipt, Wallet, CheckCircle2
 } from 'lucide-react';
 import { toast } from 'sonner';
 import BudgetSignature from '@/components/facturas/BudgetSignature';
