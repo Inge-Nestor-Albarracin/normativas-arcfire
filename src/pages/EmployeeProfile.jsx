@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   Umbrella, FileText, CalendarCheck, Clock, User,
-  Pencil, Plus, Trash2, ChevronLeft, ChevronRight, AlertCircle, Upload
+  Pencil, Plus, Trash2, ChevronLeft, ChevronRight, AlertCircle, Upload, Receipt, Wallet
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameMonth, parseISO, addMonths, subMonths } from 'date-fns';
