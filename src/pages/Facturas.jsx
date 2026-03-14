@@ -15,6 +15,12 @@ import { jsPDF } from 'jspdf';
 
 export default function Facturas() {
   const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    base44.auth.me().then(setUser);
+  }, []);
+
+  const _dupEffect = null; // placeholder to avoid duplicate
   const [imageFile, setImageFile] = useState(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
