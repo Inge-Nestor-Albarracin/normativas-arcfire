@@ -18,6 +18,7 @@ import {
   Pencil, Plus, Trash2, ChevronLeft, ChevronRight, AlertCircle, Upload, Receipt, Wallet
 } from 'lucide-react';
 import { toast } from 'sonner';
+import BudgetSignature from '@/components/facturas/BudgetSignature';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameMonth, parseISO, addMonths, subMonths } from 'date-fns';
 import { es } from 'date-fns/locale';
 
