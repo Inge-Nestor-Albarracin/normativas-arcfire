@@ -521,6 +521,11 @@ export default function Facturas() {
                                   {formatNum(invoice.total)} {invoice.currency || 'COP'}
                                 </span>
                               </p>
+                              {invoice.uploaded_by_name && (
+                                <p className="text-xs text-slate-400 mt-0.5">
+                                  Subido por: <span className="font-medium text-slate-500">{invoice.uploaded_by_name}</span>
+                                </p>
+                              )}
                             </div>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">

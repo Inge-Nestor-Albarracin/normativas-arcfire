@@ -27,6 +27,12 @@ export default function EmployeeProfile() {
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const [isBudgetDialogOpen, setIsBudgetDialogOpen] = useState(false);
   const [monthlyBudget, setMonthlyBudget] = useState('');
+
+  const { data: myInvoices = [] } = useQuery({
+    queryKey: ['invoices-profile', viewingEmail],
+    queryFn: () => base44.entities.Invoice.filter({ uploaded_by_email: viewingEmail }),
+    enabled: !!viewingEmail
+  });
   const [isVacationDialogOpen, setIsVacationDialogOpen] = useState(false);
   const [isTimeDebtDialogOpen, setIsTimeDebtDialogOpen] = useState(false);
   const [isDescriptiveDialogOpen, setIsDescriptiveDialogOpen] = useState(false);
