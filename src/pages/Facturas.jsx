@@ -81,6 +81,8 @@ export default function Facturas() {
             date: { type: "string" },
             supplier_name: { type: "string" },
             supplier_nit: { type: "string" },
+            supplier_address: { type: "string" },
+            supplier_phone: { type: "string" },
             buyer_name: { type: "string" },
             buyer_nit: { type: "string" },
             items: {
