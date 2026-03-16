@@ -69,6 +69,7 @@ export default function Facturas() {
       const result = await base44.integrations.Core.InvokeLLM({
         prompt: `Analiza esta imagen de factura/recibo y extrae TODA la información disponible. 
         Necesito: número de factura, fecha, nombre del proveedor/vendedor, NIT o ID del proveedor, 
+        dirección del proveedor, teléfono o celular del proveedor,
         nombre del cliente/comprador, NIT del cliente, lista de productos/servicios con descripción, 
         cantidad, precio unitario y total por item, subtotal, impuestos/IVA, total final y moneda (COP, USD, EUR, etc).
         Si no puedes leer un campo, usa cadena vacía o 0 según corresponda.`,
