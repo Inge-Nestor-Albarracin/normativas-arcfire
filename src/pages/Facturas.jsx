@@ -388,6 +388,17 @@ export default function Facturas() {
 
                       <div className="grid grid-cols-2 gap-3">
                         <div>
+                          <Label className="text-xs text-slate-500">Dirección proveedor</Label>
+                          <Input value={invoiceData.supplier_address || ''} onChange={(e) => setInvoiceData({ ...invoiceData, supplier_address: e.target.value })} className="h-8 text-sm mt-1" placeholder="Opcional" />
+                        </div>
+                        <div>
+                          <Label className="text-xs text-slate-500">Teléfono/Celular proveedor</Label>
+                          <Input value={invoiceData.supplier_phone || ''} onChange={(e) => setInvoiceData({ ...invoiceData, supplier_phone: e.target.value })} className="h-8 text-sm mt-1" placeholder="Opcional" />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
                           <Label className="text-xs text-slate-500">Cliente</Label>
                           <Input value={invoiceData.buyer_name || ''} onChange={(e) => setInvoiceData({ ...invoiceData, buyer_name: e.target.value })} className="h-8 text-sm mt-1" />
                         </div>
