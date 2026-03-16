@@ -243,6 +243,16 @@ export default function Facturas() {
     doc.save(`factura_${invoice.invoice_number || 'sin_numero'}.pdf`);
   };
 
+  const canViewDashboards = user?.role === 'admin' || user?.department === 'contable';
+
+  if (!userLoaded) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-slate-400" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
