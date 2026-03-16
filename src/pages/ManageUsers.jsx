@@ -361,14 +361,12 @@ export default function ManageUsers() {
                           <SelectValue placeholder="Seleccionar jefe directo" />
                         </SelectTrigger>
                         <SelectContent>
+                          <SelectItem value="none">Sin asignar</SelectItem>
                           {managers.map((manager) => (
                             <SelectItem key={manager.id} value={manager.email}>
                               {manager.full_name || manager.email}
                             </SelectItem>
                           ))}
-                          {managers.length === 0 && (
-                            <SelectItem value={null} disabled>No hay jefes directos disponibles</SelectItem>
-                          )}
                         </SelectContent>
                       </Select>
                     </div>
