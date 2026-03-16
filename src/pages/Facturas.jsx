@@ -253,16 +253,16 @@ export default function Facturas() {
         <Tabs defaultValue="nueva">
           <TabsList className="mb-6">
             <TabsTrigger value="nueva">Nueva Factura</TabsTrigger>
-            {user?.role === 'admin' && (
+            {(user?.role === 'admin' || user?.department === 'contable') && (
               <TabsTrigger value="historial">Historial ({invoices.length})</TabsTrigger>
             )}
-            {user?.role === 'admin' && (
+            {(user?.role === 'admin' || user?.department === 'contable') && (
               <TabsTrigger value="dashboard" className="gap-1.5">
                 <BarChart2 className="w-4 h-4" />
                 Dashboard
               </TabsTrigger>
             )}
-            {user?.role === 'admin' && (
+            {(user?.role === 'admin' || user?.department === 'contable') && (
               <TabsTrigger value="personal" className="gap-1.5">
                 <Users className="w-4 h-4" />
                 Personal
