@@ -120,9 +120,13 @@ export default function ManageUsers() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (editingUser) {
+      const dataToSave = {
+        ...formData,
+        manager_email: formData.manager_email === 'none' ? '' : formData.manager_email,
+      };
       updateUserMutation.mutate({ 
         id: editingUser.id, 
-        data: formData 
+        data: dataToSave 
       });
     }
   };
