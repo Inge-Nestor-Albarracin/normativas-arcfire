@@ -15,6 +15,7 @@ import { jsPDF } from 'jspdf';
 
 export default function Facturas() {
   const [user, setUser] = useState(null);
+  const [userLoaded, setUserLoaded] = useState(false);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -22,7 +23,7 @@ export default function Facturas() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    base44.auth.me().then(setUser);
+    base44.auth.me().then(u => { setUser(u); setUserLoaded(true); });
   }, []);
 
   const { data: invoices = [], isLoading } = useQuery({
