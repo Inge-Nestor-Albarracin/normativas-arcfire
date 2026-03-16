@@ -111,7 +111,7 @@ export default function ManageUsers() {
     setFormData({
       department: targetUser.department || '',
       position: targetUser.position || '',
-      manager_email: targetUser.manager_email || '',
+      manager_email: targetUser.manager_email || 'none',
       evaluation_day: targetUser.evaluation_day || 1
     });
     setIsDialogOpen(true);
