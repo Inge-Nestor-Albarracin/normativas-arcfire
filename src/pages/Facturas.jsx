@@ -426,24 +426,78 @@ export default function Facturas() {
 
                       {invoiceData.items && invoiceData.items.length > 0 && (
                         <div>
-                          <Label className="text-xs text-slate-500 mb-2 block">Items ({invoiceData.items.length})</Label>
+                          <div className="flex items-center justify-between mb-2">
+                            <Label className="text-xs text-slate-500">Items ({invoiceData.items.length})</Label>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const newItems = [...invoiceData.items, { description: '', quantity: 1, unit_price: 0, total: 0 }];
+                                const newSubtotal = newItems.reduce((s, it) => s + (Number(it.total) || 0), 0);
+                                setInvoiceData({ ...invoiceData, items: newItems, subtotal: newSubtotal, total: newSubtotal + (invoiceData.tax || 0) });
+                              }}
+                              className="text-xs text-red-600 hover:text-red-700 font-medium"
+                            >+ Añadir item</button>
+                          </div>
                           <div className="border rounded-lg overflow-hidden">
                             <table className="w-full text-xs">
                               <thead className="bg-slate-50">
                                 <tr>
-                                  <th className="text-left p-2 font-semibold text-slate-600">Descripción</th>
+                                  <th className="text-left p-2 font-semibold text-slate-600">Artículo</th>
                                   <th className="text-right p-2 font-semibold text-slate-600">Cant.</th>
-                                  <th className="text-right p-2 font-semibold text-slate-600">P. Unit.</th>
-                                  <th className="text-right p-2 font-semibold text-slate-600">Total</th>
+                                  <th className="text-right p-2 font-semibold text-slate-600">Vr. Total</th>
+                                  <th className="p-2"></th>
                                 </tr>
                               </thead>
                               <tbody>
                                 {invoiceData.items.map((item, i) => (
-                                  <tr key={i} className="border-t border-slate-100 hover:bg-slate-50">
-                                    <td className="p-2">{item.description}</td>
-                                    <td className="p-2 text-right">{item.quantity}</td>
-                                    <td className="p-2 text-right">{formatNum(item.unit_price)}</td>
-                                    <td className="p-2 text-right">{formatNum(item.total)}</td>
+                                  <tr key={i} className="border-t border-slate-100">
+                                    <td className="p-1">
+                                      <input
+                                        className="w-full border border-slate-200 rounded px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-red-400"
+                                        value={item.description}
+                                        onChange={(e) => {
+                                          const newItems = [...invoiceData.items];
+                                          newItems[i] = { ...newItems[i], description: e.target.value };
+                                          setInvoiceData({ ...invoiceData, items: newItems });
+                                        }}
+                                      />
+                                    </td>
+                                    <td className="p-1 w-14">
+                                      <input
+                                        type="number"
+                                        className="w-full border border-slate-200 rounded px-2 py-1 text-xs text-right focus:outline-none focus:ring-1 focus:ring-red-400"
+                                        value={item.quantity}
+                                        onChange={(e) => {
+                                          const newItems = [...invoiceData.items];
+                                          newItems[i] = { ...newItems[i], quantity: e.target.value };
+                                          setInvoiceData({ ...invoiceData, items: newItems });
+                                        }}
+                                      />
+                                    </td>
+                                    <td className="p-1 w-24">
+                                      <input
+                                        type="number"
+                                        className="w-full border border-red-200 bg-red-50 rounded px-2 py-1 text-xs text-right font-semibold focus:outline-none focus:ring-1 focus:ring-red-400"
+                                        value={item.total}
+                                        onChange={(e) => {
+                                          const newItems = [...invoiceData.items];
+                                          newItems[i] = { ...newItems[i], total: Number(e.target.value) };
+                                          const newSubtotal = newItems.reduce((s, it) => s + (Number(it.total) || 0), 0);
+                                          setInvoiceData({ ...invoiceData, items: newItems, subtotal: newSubtotal, total: newSubtotal + (invoiceData.tax || 0) });
+                                        }}
+                                      />
+                                    </td>
+                                    <td className="p-1 w-8">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const newItems = invoiceData.items.filter((_, idx) => idx !== i);
+                                          const newSubtotal = newItems.reduce((s, it) => s + (Number(it.total) || 0), 0);
+                                          setInvoiceData({ ...invoiceData, items: newItems, subtotal: newSubtotal, total: newSubtotal + (invoiceData.tax || 0) });
+                                        }}
+                                        className="text-slate-300 hover:text-red-500 font-bold text-sm"
+                                      >×</button>
+                                    </td>
                                   </tr>
                                 ))}
                               </tbody>
