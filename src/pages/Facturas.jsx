@@ -68,11 +68,16 @@ export default function Facturas() {
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file: imageFile });
       const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `Analiza esta imagen de factura/recibo y extrae TODA la información disponible. 
-        Necesito: número de factura, fecha, nombre del proveedor/vendedor, NIT o ID del proveedor, 
-        dirección del proveedor, teléfono o celular del proveedor,
-        nombre del cliente/comprador, NIT del cliente, lista de productos/servicios con descripción, 
-        cantidad, precio unitario y total por item, subtotal, impuestos/IVA, total final y moneda (COP, USD, EUR, etc).
+        prompt: `Analiza esta imagen de factura/recibo escrita a mano y extrae la información disponible.
+        IMPORTANTE: Esta es una factura de tienda local colombiana escrita a mano. Las columnas son:
+        CANT. (cantidad de unidades), ARTICULO (nombre del producto), Vr. UNITARIO (precio por unidad, puede estar en blanco), Vr. TOTAL (precio total del item = CANT x precio unitario).
+        
+        REGLA CRÍTICA para los items: El campo "total" de cada item debe ser el valor de la columna "Vr. TOTAL" tal como aparece escrito, NO lo calcules multiplicando. Si "Vr. TOTAL" no se lee bien, deja total en 0.
+        El campo "unit_price" puede quedar en 0 si no se lee bien — lo importante es capturar "Vr. TOTAL" correctamente.
+        
+        También extrae: número de factura (si existe), fecha, nombre del proveedor, NIT del proveedor, dirección, teléfono, nombre del cliente, NIT del cliente.
+        El total final de la factura es la suma de todos los Vr. TOTAL de los items.
+        Moneda siempre COP para facturas colombianas.
         Si no puedes leer un campo, usa cadena vacía o 0 según corresponda.`,
         file_urls: [file_url],
         response_json_schema: {
