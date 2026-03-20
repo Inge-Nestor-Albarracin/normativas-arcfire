@@ -368,17 +368,17 @@ export default function Requests() {
 
         {/* Requests Table */}
         <Tabs defaultValue="pendientes" className="space-y-6">
-          <TabsList className="bg-white border border-gray-200 p-1 rounded-lg">
-            <TabsTrigger value="pendientes" className="rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">
+          <TabsList className="bg-white border border-gray-200 p-1 rounded-lg w-full flex overflow-x-auto">
+            <TabsTrigger value="pendientes" className="flex-1 min-w-0 text-xs sm:text-sm rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">
               Pendientes ({pendingRequests.length})
             </TabsTrigger>
-            <TabsTrigger value="aprobadas" className="rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">
+            <TabsTrigger value="aprobadas" className="flex-1 min-w-0 text-xs sm:text-sm rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">
               Aprobadas ({approvedRequests.length})
             </TabsTrigger>
-            <TabsTrigger value="rechazadas" className="rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">
+            <TabsTrigger value="rechazadas" className="flex-1 min-w-0 text-xs sm:text-sm rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">
               Rechazadas ({rejectedRequests.length})
             </TabsTrigger>
-            <TabsTrigger value="todas" className="rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">
+            <TabsTrigger value="todas" className="flex-1 min-w-0 text-xs sm:text-sm rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">
               Todas ({requests.length})
             </TabsTrigger>
           </TabsList>
