@@ -267,20 +267,21 @@ export default function Facturas() {
         </div>
 
         <Tabs defaultValue="nueva">
-          <TabsList className="mb-6">
-            <TabsTrigger value="nueva">Nueva Factura</TabsTrigger>
+          <TabsList className="mb-6 w-full flex overflow-x-auto">
+            <TabsTrigger value="nueva" className="flex-1 min-w-0 text-xs sm:text-sm">Nueva</TabsTrigger>
             {canViewDashboards && (
-              <TabsTrigger value="historial">Historial ({invoices.length})</TabsTrigger>
+              <TabsTrigger value="historial" className="flex-1 min-w-0 text-xs sm:text-sm">Historial ({invoices.length})</TabsTrigger>
             )}
             {canViewDashboards && (
-              <TabsTrigger value="dashboard" className="gap-1.5">
-                <BarChart2 className="w-4 h-4" />
-                Dashboard
+              <TabsTrigger value="dashboard" className="flex-1 min-w-0 text-xs sm:text-sm gap-1">
+                <BarChart2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Dashboard</span>
+                <span className="sm:hidden">Stats</span>
               </TabsTrigger>
             )}
             {canViewDashboards && (
-              <TabsTrigger value="personal" className="gap-1.5">
-                <Users className="w-4 h-4" />
+              <TabsTrigger value="personal" className="flex-1 min-w-0 text-xs sm:text-sm gap-1">
+                <Users className="w-3.5 h-3.5 shrink-0" />
                 Personal
               </TabsTrigger>
             )}
