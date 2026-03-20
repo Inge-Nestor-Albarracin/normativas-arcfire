@@ -260,7 +260,7 @@ export default function Facturas() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-6 overflow-x-hidden">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-slate-900">Gestión de Facturas</h1>
           <p className="text-slate-600 mt-1">Fotografía una factura y extrae su información automáticamente con IA</p>
