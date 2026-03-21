@@ -110,28 +110,15 @@ export default function EmployeeProfileDialog({
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        {evaluation.initial_file_url && (
-                          <Button variant="outline" size="sm" asChild>
-                            <a href={evaluation.initial_file_url} target="_blank" rel="noopener noreferrer">
-                              <Download className="w-4 h-4 mr-1" />
-                              Inicial
-                            </a>
-                          </Button>
-                        )}
-                        {evaluation.self_evaluation_file_url && (
-                          <Button variant="outline" size="sm" asChild>
-                            <a href={evaluation.self_evaluation_file_url} target="_blank" rel="noopener noreferrer">
-                              <Download className="w-4 h-4 mr-1" />
-                              Autoevaluación
-                            </a>
-                          </Button>
-                        )}
-                        {evaluation.manager_evaluation_file_url && (
-                          <Button variant="outline" size="sm" asChild>
-                            <a href={evaluation.manager_evaluation_file_url} target="_blank" rel="noopener noreferrer">
-                              <Download className="w-4 h-4 mr-1" />
-                              Final
-                            </a>
+                        {evaluation.status === 'verificada' && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => generateEvaluationPDF(evaluation)}
+                            className="gap-1 text-red-600 border-red-200 hover:bg-red-50"
+                          >
+                            <FileText className="w-4 h-4" />
+                            PDF
                           </Button>
                         )}
                       </div>
