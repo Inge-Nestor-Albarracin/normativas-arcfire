@@ -56,7 +56,6 @@ export default function AdminEvaluations() {
 
   const [formData, setFormData] = useState({
     employee_email: '',
-    initial_file_url: '',
     manual_manager_email: ''
   });
 
