@@ -46,7 +46,6 @@ export default function AdminEvaluations() {
   const [isEditManagerDialogOpen, setIsEditManagerDialogOpen] = useState(false);
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
-  const [uploadingFile, setUploadingFile] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(
     new Date().toISOString().slice(0, 7)
   );
