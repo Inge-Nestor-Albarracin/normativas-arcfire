@@ -254,14 +254,20 @@ export default function AdminEvaluations() {
               <TableHeader>
                 <TableRow className="bg-slate-50">
                   <TableHead>Empleado</TableHead>
-                  <TableHead>Total Evaluaciones</TableHead>
-                  <TableHead>Última Evaluación</TableHead>
-                  <TableHead>Estado Actual</TableHead>
+                  <TableHead>Evaluaciones</TableHead>
+                  <TableHead>Última</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead>Score Final</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {employeesWithEvaluations.map((employee) => (
+                {employeesWithEvaluations.map((employee) => {
+                  const empEvals = evaluations.filter(e => e.employee_email === employee.email);
+                  const latestEval = empEvals.sort((a, b) => b.month.localeCompare(a.month))[0];
+                  const managerPct = latestEval?.manager_score_pct;
+                  const level = managerPct ? getScoreLevel(managerPct) : null;
+                  return (
                   <TableRow 
                     key={employee.id} 
                     className="cursor-pointer hover:bg-slate-50"
@@ -282,12 +288,19 @@ export default function AdminEvaluations() {
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline" className="font-medium">
-                        {employee.evaluationCount} evaluaciones
+                        {employee.evaluationCount}
                       </Badge>
                     </TableCell>
                     <TableCell className="font-medium">{employee.latestMonth}</TableCell>
                     <TableCell>
                       <EvaluationProgressTracker status={employee.latestStatus} />
+                    </TableCell>
+                    <TableCell>
+                      {managerPct && level ? (
+                        <span className={`font-bold ${level.color}`}>
+                          <Star className="w-3 h-3 inline mr-1" />{managerPct}%
+                        </span>
+                      ) : <span className="text-slate-400 text-sm">—</span>}
                     </TableCell>
                     <TableCell className="text-right">
                       <Button 
@@ -302,7 +315,8 @@ export default function AdminEvaluations() {
                       </Button>
                     </TableCell>
                   </TableRow>
-                ))}
+                  );
+                })}
                 {employeesWithEvaluations.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={5} className="text-center py-12 text-slate-500">
