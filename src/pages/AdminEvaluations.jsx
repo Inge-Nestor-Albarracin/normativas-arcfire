@@ -86,10 +86,7 @@ export default function AdminEvaluations() {
   const uploadEvaluationMutation = useMutation({
     mutationFn: async (data) => {
       const employee = employees.find(e => e.email === data.employee_email);
-      
-      if (!employee) {
-        throw new Error('Empleado no encontrado');
-      }
+      if (!employee) throw new Error('Empleado no encontrado');
       
       const managerEmail = data.manual_manager_email || employee.manager_email;
       const manager = employees.find(e => e.email === managerEmail);
@@ -102,27 +99,14 @@ export default function AdminEvaluations() {
         manager_name: manager?.full_name || null,
         month: selectedMonth,
         position: employee.position,
-        initial_file_url: data.initial_file_url,
         initial_upload_date: new Date().toISOString(),
         status: 'subida'
       });
 
-      // Enviar correo al empleado
       await base44.integrations.Core.SendEmail({
         to: employee.email,
         subject: `Nueva evaluación disponible - ${selectedMonth}`,
-        body: `
-Hola ${employee.full_name},
-
-Tienes una nueva evaluación disponible para el mes ${selectedMonth}.
-
-Por favor ingresa al sistema y completa tu autoevaluación.
-
-Fecha de recordatorio: ${employee.evaluation_day ? `Día ${employee.evaluation_day} de cada mes` : 'Fecha no configurada'}
-
-Saludos,
-Recursos Humanos - ARCFIRE
-        `
+        body: `Hola ${employee.full_name},\n\nTienes una nueva evaluación de desempeño disponible para el mes ${selectedMonth}.\n\nIngresa al sistema y completa tu autoevaluación.\n\nSaludos,\nRecursos Humanos - ARCFIRE`
       });
 
       return evaluation;
