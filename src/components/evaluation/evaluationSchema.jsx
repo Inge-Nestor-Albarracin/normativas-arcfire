@@ -1,94 +1,87 @@
-// Módulos e ítems del formato de evaluación de desempeño
+// Módulos e ítems del formato de evaluación de desempeño (versión 2026)
 // Escala: 1 al 5 por ítem
 // Score final = (suma de puntuaciones del jefe) / (cantidad de ítems * 5) * 100
 
 export const EVALUATION_MODULES = [
   {
-    id: "conocimiento_trabajo",
-    title: "1. Conocimiento del Trabajo",
-    description: "Nivel de conocimiento y dominio de las responsabilidades del cargo",
+    id: "compromiso_organizacional",
+    title: "1. Compromiso Organizacional",
     items: [
-      { id: "kt_1", label: "Domina las funciones y responsabilidades de su cargo" },
-      { id: "kt_2", label: "Aplica correctamente los procedimientos y normas establecidas" },
-      { id: "kt_3", label: "Se actualiza constantemente en temas relacionados con su área" },
-      { id: "kt_4", label: "Resuelve problemas técnicos con eficiencia" }
+      { id: "co_1", label: "Demuestra en su comportamiento diario coherencia con los valores, principios, políticas internas y lineamientos éticos de la organización, tanto en su relación con compañeros como con clientes, proveedores y demás partes interesadas." },
+      { id: "co_2", label: "Asume con responsabilidad las funciones asignadas, cumpliendo con los compromisos adquiridos, entregando resultados oportunos y asegurando la calidad de su trabajo." },
+      { id: "co_3", label: "Cuida y hace uso eficiente de los recursos de la compañía (materiales, equipos, tiempo), evitando desperdicios y promoviendo la sostenibilidad organizacional." },
+      { id: "co_4", label: "Mantiene una actitud positiva, respetuosa y colaborativa durante la jornada laboral, respondiendo de manera adecuada a las instrucciones, cambios y necesidades del equipo." },
+      { id: "co_5", label: "Cumple de manera consistente con el horario laboral establecido, asistiendo puntualmente y gestionando de forma responsable sus ausencias o permisos." },
+      { id: "co_6", label: "Identifica oportunidades de mejora en sus procesos y propone acciones concretas que contribuyan al desarrollo y crecimiento de la organización." }
     ]
   },
   {
-    id: "calidad_trabajo",
-    title: "2. Calidad del Trabajo",
-    description: "Precisión, orden y presentación de los resultados",
+    id: "orientacion_logro",
+    title: "2. Orientación al Logro",
     items: [
-      { id: "ct_1", label: "Realiza su trabajo con exactitud y atención al detalle" },
-      { id: "ct_2", label: "Entrega resultados que cumplen con los estándares de calidad" },
-      { id: "ct_3", label: "Minimiza errores y los corrige oportunamente" },
-      { id: "ct_4", label: "Presenta informes y documentos de forma organizada y clara" }
+      { id: "ol_1", label: "Cumple con los objetivos propuestos, contribuyendo al logro de las metas organizacionales establecidas para su área o proceso." },
+      { id: "ol_2", label: "Ejecuta planes de acción que garanticen el ajuste de los objetivos a desarrollar y la consecución del objetivo final." },
+      { id: "ol_3", label: "Asume su responsabilidad frente a los errores cometidos y toma medidas de ajuste con el objetivo de no volver a generar el reproceso." },
+      { id: "ol_4", label: "Le gusta trabajar de manera autónoma, tiene claro las actividades, las prioridades y fechas de entrega sin necesidad que su líder genere alertas o recordatorios." },
+      { id: "ol_5", label: "Actúa con velocidad y sentido de urgencia cuando se deben tomar decisiones importantes y responder a las necesidades de la compañía." },
+      { id: "ol_6", label: "Cumple con los plazos pactados en la entrega de actividades y ejecución de sus funciones." }
     ]
   },
   {
-    id: "productividad",
-    title: "3. Productividad y Cumplimiento",
-    description: "Rendimiento y cumplimiento de objetivos y plazos",
+    id: "inteligencia_analitica",
+    title: "3. Inteligencia Analítica",
     items: [
-      { id: "pr_1", label: "Cumple con las metas y objetivos asignados en el período" },
-      { id: "pr_2", label: "Entrega su trabajo dentro de los plazos establecidos" },
-      { id: "pr_3", label: "Administra eficientemente su tiempo y recursos" },
-      { id: "pr_4", label: "Mantiene un ritmo de trabajo constante y productivo" }
+      { id: "ia_1", label: "Identifica a tiempo problemas o posibles errores relacionados con su área, los comunica y toma medidas, con el fin de evitar afectaciones en el desarrollo de sus procesos." },
+      { id: "ia_2", label: "Tiene la capacidad y habilidad de analizar, organizar y ejecutar sus actividades, priorizando entre actividades urgentes e importantes." },
+      { id: "ia_3", label: "Muestra interés por participar en las capacitaciones de procesos a su cargo con el fin de desarrollar las competencias de inteligencia analítica." },
+      { id: "ia_4", label: "Tiene la capacidad analítica y argumentativa, trabajando con datos y/o hechos concretos; con el fin de crear espacios objetivos para el desarrollo de sus actividades." },
+      { id: "ia_5", label: "Logra trazar los acontecimientos, las causas y consecuencias que llevaron a la generación de un problema y crea estrategias para que este no se repita." }
     ]
   },
   {
-    id: "relaciones_interpersonales",
-    title: "4. Relaciones Interpersonales",
-    description: "Comunicación, trabajo en equipo y clima laboral",
+    id: "iniciativa",
+    title: "4. Iniciativa",
     items: [
-      { id: "ri_1", label: "Se comunica de forma efectiva con sus compañeros y superiores" },
-      { id: "ri_2", label: "Colabora activamente con el equipo de trabajo" },
-      { id: "ri_3", label: "Mantiene relaciones respetuosas y profesionales" },
-      { id: "ri_4", label: "Contribuye a un buen clima laboral" }
+      { id: "in_1", label: "Permite anticiparse a los cambios externos e internos, promoviendo alternativas de acción." },
+      { id: "in_2", label: "Actúa preventivamente creando oportunidades y evitando problemas potenciales." },
+      { id: "in_3", label: "Tiene facilidad para encontrar soluciones a los problemas de manera preventiva; siendo proactivo y creativo." },
+      { id: "in_4", label: "Es el referente para el equipo, en términos de tomar la iniciativa en situaciones que ameriten liderazgo." },
+      { id: "in_5", label: "Hace propuestas novedosas y útiles para mejorar las condiciones y el trabajo de la organización." },
+      { id: "in_6", label: "Es capaz de evaluar las principales consecuencias que puede generar una situación y proponer estrategias eficientes, acorde a la información recolectada." }
     ]
   },
   {
-    id: "iniciativa_creatividad",
-    title: "5. Iniciativa y Creatividad",
-    description: "Proactividad, innovación y aporte de ideas",
+    id: "trabajo_equipo",
+    title: "5. Habilidad para el Trabajo en Equipo",
     items: [
-      { id: "ic_1", label: "Propone ideas y soluciones para mejorar procesos" },
-      { id: "ic_2", label: "Actúa proactivamente ante situaciones sin esperar instrucciones" },
-      { id: "ic_3", label: "Identifica oportunidades de mejora en su área" },
-      { id: "ic_4", label: "Se adapta con facilidad a cambios y nuevas situaciones" }
+      { id: "te_1", label: "Construye redes de comunicación fluida entre los miembros de la organización a fin de facilitar la circulación de la información y del conocimiento." },
+      { id: "te_2", label: "Reconoce en los miembros de su equipo las habilidades y la contribución que puede desarrollar en los procesos." },
+      { id: "te_3", label: "Promueve la integración y participación entre los miembros del equipo, creando espacios de participación colectiva." },
+      { id: "te_4", label: "Se enfoca en la ejecución de tareas participativas con el fin de obtener resultados concretos." },
+      { id: "te_5", label: "Valora la experticia y opinión de los demás antes de la toma de decisiones y/o ejecución de actividades." },
+      { id: "te_6", label: "Tiene una actitud positiva durante la ejecución de las actividades en equipo y participa activamente, en los espacios de construcción de conocimiento." }
     ]
   },
   {
-    id: "compromiso_responsabilidad",
-    title: "6. Compromiso y Responsabilidad",
-    description: "Puntualidad, asistencia y sentido de responsabilidad",
+    id: "capacidad_organizacion",
+    title: "6. Capacidad de Organización",
     items: [
-      { id: "cr_1", label: "Cumple con los horarios y normas de asistencia" },
-      { id: "cr_2", label: "Asume responsabilidad por sus resultados y errores" },
-      { id: "cr_3", label: "Demuestra compromiso con los objetivos de la organización" },
-      { id: "cr_4", label: "Cuida los recursos y bienes de la empresa" }
+      { id: "ca_1", label: "Organiza su trabajo y lo hace con base en su planificación." },
+      { id: "ca_2", label: "Es ordenado y establece con claridad actividades, procedimientos y metas." },
+      { id: "ca_3", label: "Cumple y hace que se cumplan los procedimientos estableciendo medidas para mantener el orden en el trabajo." },
+      { id: "ca_4", label: "Desarrolla sistemas y métodos de trabajo centrados en el orden, con el fin de mejorar la calidad de los resultados." }
     ]
   },
   {
-    id: "atencion_cliente",
-    title: "7. Atención al Cliente (Interno / Externo)",
-    description: "Servicio y satisfacción del cliente o usuarios internos",
+    id: "aspectos_hseq",
+    title: "7. Aspectos HSEQ",
     items: [
-      { id: "ac_1", label: "Atiende las solicitudes con amabilidad y oportunidad" },
-      { id: "ac_2", label: "Comprende y resuelve las necesidades del cliente" },
-      { id: "ac_3", label: "Mantiene una actitud de servicio positiva" },
-      { id: "ac_4", label: "Genera confianza y satisfacción en los usuarios" }
-    ]
-  },
-  {
-    id: "cumplimiento_sg",
-    title: "8. Cumplimiento del SG-HSEQ",
-    description: "Adherencia al sistema de gestión de seguridad, salud y calidad",
-    items: [
-      { id: "sg_1", label: "Conoce y aplica las normas de seguridad y salud en el trabajo" },
-      { id: "sg_2", label: "Participa activamente en las capacitaciones del SG-HSEQ" },
-      { id: "sg_3", label: "Reporta oportunamente incidentes, riesgos o no conformidades" },
-      { id: "sg_4", label: "Cumple con los documentos y registros del sistema de gestión" }
+      { id: "hseq_1", label: "Participa activamente en las capacitaciones y demás actividades HSEQ." },
+      { id: "hseq_2", label: "Hace uso adecuado y oportuno de los formatos y documentos establecidos en su proceso u otros procesos." },
+      { id: "hseq_3", label: "Cumple las políticas de la organización y procedimientos establecidos en su proceso." },
+      { id: "hseq_4", label: "Usa adecuadamente sus elementos de protección personal y herramientas de trabajo." },
+      { id: "hseq_5", label: "Realiza activamente pausas activas." },
+      { id: "hseq_6", label: "Contribuye a la mejora del medio ambiente a través del manejo adecuado de los residuos." }
     ]
   }
 ];
@@ -116,4 +109,13 @@ export function getModuleScore(moduleId, scores) {
   if (!mod) return 0;
   const total = mod.items.reduce((sum, item) => sum + (Number(parsed[item.id]) || 0), 0);
   return Math.round((total / (mod.items.length * 5)) * 100);
+}
+
+export function getModuleAverage(moduleId, scores) {
+  if (!scores) return 0;
+  const parsed = typeof scores === 'string' ? JSON.parse(scores) : scores;
+  const mod = EVALUATION_MODULES.find(m => m.id === moduleId);
+  if (!mod) return 0;
+  const total = mod.items.reduce((sum, item) => sum + (Number(parsed[item.id]) || 0), 0);
+  return (total / mod.items.length).toFixed(2);
 }
