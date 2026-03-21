@@ -234,8 +234,10 @@ export async function generateEvaluationPDF(evaluation) {
     });
 
     // Fila promedio
-    const selfAvg = selfScores ? getModuleAverage(mod.id, selfScores).toFixed(2) : '—';
-    const managerAvg = managerScores ? getModuleAverage(mod.id, managerScores).toFixed(2) : '—';
+    const selfAvgVal = selfScores ? getModuleAverage(mod.id, selfScores) : null;
+    const managerAvgVal = managerScores ? getModuleAverage(mod.id, managerScores) : null;
+    const selfAvg = selfAvgVal != null ? selfAvgVal.toFixed(2) : '—';
+    const managerAvg = managerAvgVal != null ? managerAvgVal.toFixed(2) : '—';
     drawCell(doc, marginX, y, noW + conceptW, 7, 'Promedio de la competencia', { bold: true, fontSize: 7, bgColor: COLOR_SUMMARY_BG });
     drawCell(doc, marginX + noW + conceptW, y, autoW, 7, String(selfAvg), { bold: true, fontSize: 8, bgColor: COLOR_SUMMARY_BG, align: 'center' });
     drawCell(doc, marginX + noW + conceptW + autoW, y, evalW, 7, String(managerAvg), { bold: true, fontSize: 8, bgColor: COLOR_SUMMARY_BG, align: 'center' });
