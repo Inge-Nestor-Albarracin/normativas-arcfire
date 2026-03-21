@@ -223,13 +223,13 @@ export async function generateEvaluationPDF(evaluation) {
         drawModuleHeader(mod.title + ' (cont.)');
       }
 
-      const selfVal = selfScores?.[item.id] || '';
-      const managerVal = managerScores?.[item.id] || '';
+      const selfVal = selfScores != null ? (selfScores[item.id] ?? null) : null;
+      const managerVal = managerScores != null ? (managerScores[item.id] ?? null) : null;
 
       drawCell(doc, marginX, y, noW, rowH, String(idx + 1), { fontSize: 7, bgColor: bg, align: 'center', valign: 'middle' });
       drawCell(doc, marginX + noW, y, conceptW, rowH, item.label, { fontSize: 7, bgColor: bg, valign: 'top' });
-      drawCell(doc, marginX + noW + conceptW, y, autoW, rowH, selfVal ? String(selfVal) : '—', { fontSize: 8, bgColor: bg, align: 'center', valign: 'middle' });
-      drawCell(doc, marginX + noW + conceptW + autoW, y, evalW, rowH, managerVal ? String(managerVal) : '—', { fontSize: 8, bgColor: bg, align: 'center', valign: 'middle' });
+      drawCell(doc, marginX + noW + conceptW, y, autoW, rowH, selfVal != null ? String(selfVal) : '—', { fontSize: 8, bgColor: bg, align: 'center', valign: 'middle' });
+      drawCell(doc, marginX + noW + conceptW + autoW, y, evalW, rowH, managerVal != null ? String(managerVal) : '—', { fontSize: 8, bgColor: bg, align: 'center', valign: 'middle' });
       y += rowH;
     });
 
