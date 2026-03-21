@@ -143,17 +143,6 @@ export default function AdminEvaluations() {
     }
   });
 
-  const handleFileUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setUploadingFile(true);
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
-    setFormData({ ...formData, initial_file_url: file_url });
-    setUploadingFile(false);
-    toast.success('Archivo subido exitosamente');
-  };
-
   const handleSubmit = (e) => {
     e.preventDefault();
     uploadEvaluationMutation.mutate(formData);
