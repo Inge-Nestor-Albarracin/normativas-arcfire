@@ -29,14 +29,13 @@ import {
 } from "@/components/ui/table";
 import { 
   Upload, 
-  Download, 
-  FileText, 
   AlertCircle,
   CheckCircle2,
   Clock,
   User,
-  Edit
+  Star
 } from 'lucide-react';
+import { getScoreLevel } from '@/components/evaluation/evaluationSchema';
 import { toast } from 'sonner';
 import EvaluationProgressTracker from '../components/evaluation/EvaluationProgressTracker';
 import EmployeeProfileDialog from '../components/evaluation/EmployeeProfileDialog';
