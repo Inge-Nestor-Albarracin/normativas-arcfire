@@ -221,9 +221,14 @@ export default function Evaluation() {
                             </Button>
                           )}
                           {evaluation.status === 'verificada' && (
-                            <Button size="sm" variant="outline" onClick={() => setViewingEvaluation(evaluation)}>
-                              Ver resultado
-                            </Button>
+                            <div className="flex gap-2">
+                              <Button size="sm" variant="outline" onClick={() => setViewingEvaluation(evaluation)}>
+                                Ver resultado
+                              </Button>
+                              <Button size="sm" variant="outline" onClick={() => generateEvaluationPDF(evaluation)}>
+                                <FileDown className="w-4 h-4 mr-1" />PDF
+                              </Button>
+                            </div>
                           )}
                           {evaluation.status === 'subida' && (
                             <span className="text-xs text-slate-400">Esperando autoevaluación</span>
