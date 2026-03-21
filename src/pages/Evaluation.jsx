@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Upload, Download, CheckCircle2, Clock, Calendar, Star } from 'lucide-react';
+import { generateEvaluationPDF } from '@/components/evaluation/generateEvaluationPDF';
 import { toast } from 'sonner';
 import EvaluationFormDialog from '@/components/evaluation/EvaluationFormDialog';
 import { calculateScore, getScoreLevel } from '@/components/evaluation/evaluationSchema';
