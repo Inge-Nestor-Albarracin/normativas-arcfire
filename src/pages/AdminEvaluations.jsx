@@ -386,21 +386,6 @@ export default function AdminEvaluations() {
                 </Select>
               </div>
 
-              <div>
-                <Label>Subir archivo de evaluación (Excel)</Label>
-                <Input
-                  type="file"
-                  accept=".xlsx,.xls"
-                  onChange={handleFileUpload}
-                  disabled={uploadingFile}
-                  required
-                  className="mt-1"
-                />
-                {formData.initial_file_url && (
-                  <p className="text-sm text-green-600 mt-1">✓ Archivo subido</p>
-                )}
-              </div>
-
               <div className="flex justify-end gap-3 pt-4">
                 <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                   Cancelar
