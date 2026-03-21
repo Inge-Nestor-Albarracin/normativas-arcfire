@@ -69,12 +69,12 @@ export default function Evaluation() {
         status: 'verificada'
       });
       const evalData = teamEvaluations.find(e => e.id === evaluationId);
-      const admins = await base44.entities.User.filter({ role: 'admin' });
-      for (const admin of admins) {
+      // Notificar al empleado que su evaluación fue completada
+      if (evalData?.employee_email) {
         await base44.integrations.Core.SendEmail({
-          to: admin.email,
-          subject: `Evaluación completada - ${evalData.employee_name} - ${evalData.month}`,
-          body: `La evaluación de ${evalData.employee_name} para ${evalData.month} ha sido completada.\nResultado final: ${scorePct}%\nJefe: ${user.full_name}\n\nSaludos,\nSistema ARCFIRE`
+          to: evalData.employee_email,
+          subject: `Evaluación completada - ${evalData.month}`,
+          body: `Hola ${evalData.employee_name},\n\nTu evaluación de desempeño del mes ${evalData.month} ha sido completada por tu jefe directo.\nResultado final: ${scorePct}%\n\nIngresa al sistema para ver los detalles.\n\nSaludos,\nSistema ARCFIRE`
         });
       }
     },
