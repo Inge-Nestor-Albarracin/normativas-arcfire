@@ -15,8 +15,9 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, Edit } from 'lucide-react';
+import { Download, Edit, FileText } from 'lucide-react';
 import EvaluationProgressTracker from './EvaluationProgressTracker';
+import { generateEvaluationPDF } from './generateEvaluationPDF';
 
 export default function EmployeeProfileDialog({ 
   isOpen, 
