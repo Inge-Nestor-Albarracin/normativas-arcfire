@@ -109,32 +109,19 @@ export default function EmployeeProfileDialog({
                         new Date(evaluation.initial_upload_date).toLocaleDateString() : '-'}
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        {evaluation.initial_file_url && (
-                          <Button variant="outline" size="sm" asChild>
-                            <a href={evaluation.initial_file_url} target="_blank" rel="noopener noreferrer">
-                              <Download className="w-4 h-4 mr-1" />
-                              Inicial
-                            </a>
-                          </Button>
-                        )}
-                        {evaluation.self_evaluation_file_url && (
-                          <Button variant="outline" size="sm" asChild>
-                            <a href={evaluation.self_evaluation_file_url} target="_blank" rel="noopener noreferrer">
-                              <Download className="w-4 h-4 mr-1" />
-                              Autoevaluación
-                            </a>
-                          </Button>
-                        )}
-                        {evaluation.manager_evaluation_file_url && (
-                          <Button variant="outline" size="sm" asChild>
-                            <a href={evaluation.manager_evaluation_file_url} target="_blank" rel="noopener noreferrer">
-                              <Download className="w-4 h-4 mr-1" />
-                              Final
-                            </a>
-                          </Button>
-                        )}
-                      </div>
+                    <div className="flex justify-end gap-2">
+                      {evaluation.status === 'verificada' && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => generateEvaluationPDF(evaluation)}
+                          className="text-red-700 border-red-300 hover:bg-red-50"
+                        >
+                          <FileDown className="w-4 h-4 mr-1" />
+                          PDF
+                        </Button>
+                      )}
+                    </div>
                     </TableCell>
                   </TableRow>
                 ))}
