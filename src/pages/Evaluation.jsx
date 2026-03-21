@@ -4,11 +4,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Upload, Download, CheckCircle2, Clock, Calendar, Star } from 'lucide-react';
-import { generateEvaluationPDF } from '@/components/evaluation/generateEvaluationPDF';
+import { Upload, Download, CheckCircle2, Clock, Calendar, Star, FileDown } from 'lucide-react';
 import { toast } from 'sonner';
 import EvaluationFormDialog from '@/components/evaluation/EvaluationFormDialog';
 import { calculateScore, getScoreLevel } from '@/components/evaluation/evaluationSchema';
+import { generateEvaluationPDF } from '@/components/evaluation/EvaluationPdfExport';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export default function Evaluation() {
@@ -149,11 +149,6 @@ export default function Evaluation() {
                         {(evaluation.status === 'autoevaluada' || evaluation.status === 'verificada') && (
                           <Button size="sm" variant="outline" onClick={() => setViewingEvaluation(evaluation)}>
                             Ver evaluación
-                          </Button>
-                        )}
-                        {evaluation.status === 'verificada' && (
-                          <Button size="sm" variant="outline" onClick={() => generateEvaluationPDF(evaluation)}>
-                            <Download className="w-4 h-4 mr-1" />PDF
                           </Button>
                         )}
                       </div>
