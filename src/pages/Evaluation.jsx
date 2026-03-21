@@ -151,6 +151,11 @@ export default function Evaluation() {
                             Ver evaluación
                           </Button>
                         )}
+                        {evaluation.status === 'verificada' && (
+                          <Button size="sm" variant="outline" onClick={() => generateEvaluationPDF(evaluation)}>
+                            <Download className="w-4 h-4 mr-1" />PDF
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </CardContent>
