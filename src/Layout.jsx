@@ -34,8 +34,13 @@ export default function Layout({ children, currentPageName }) {
 
   useEffect(() => {
     const loadUser = async () => {
-      const currentUser = await base44.auth.me();
-      setUser(currentUser);
+      try {
+        const currentUser = await base44.auth.me();
+        setUser(currentUser);
+      } catch (err) {
+        // Si la sesión expiró o hay error de auth, redirigir al login
+        base44.auth.redirectToLogin(window.location.pathname);
+      }
     };
     loadUser();
   }, []);
