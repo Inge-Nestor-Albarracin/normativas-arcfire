@@ -217,7 +217,7 @@ export default function Requests() {
           </div>
           <div>
             <Label>Descripción *</Label>
-            <Textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} placeholder="Explica el motivo..." rows={4} required />
+            <Textarea value={formData.text} onChange={(e) => setFormData({ ...formData, description: e.target.value })} placeholder="Explica el motivo..." rows={4} required />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
