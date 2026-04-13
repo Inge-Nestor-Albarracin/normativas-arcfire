@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { TrendingDown, DollarSign, Receipt, Users, Wallet, AlertTriangle } from 'lucide-react';
+import { TrendingDown, DollarSign, Receipt, Users, Wallet, AlertTriangle, Save } from 'lucide-react';
 
 const formatNum = (num) => {
   if (!num && num !== 0) return '0';
@@ -38,7 +38,14 @@ export default function FacturasDashboard({ invoices }) {
   const [supplierFilter, setSupplierFilter] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-  const [budget, setBudget] = useState('');
+  const [budget, setBudget] = useState(() => localStorage.getItem('cajaMenorBudget') || '');
+  const [budgetSaved, setBudgetSaved] = useState(false);
+
+  const saveBudget = () => {
+    localStorage.setItem('cajaMenorBudget', budget);
+    setBudgetSaved(true);
+    setTimeout(() => setBudgetSaved(false), 2000);
+  };
 
   // ---- FILTERED FOR TOP TWO SECTIONS (period OR custom range + supplier) ----
   const filtered = useMemo(() => {
@@ -319,14 +326,20 @@ export default function FacturasDashboard({ invoices }) {
               <Label className="text-xs text-amber-700 mb-1 block font-semibold">
                 Presupuesto de caja menor este mes ($)
               </Label>
-              <Input
-                type="number"
-                placeholder="Ej: 500000"
-                value={budget}
-                onChange={e => setBudget(e.target.value)}
-                className="h-10 bg-white border-amber-300 focus:border-amber-500"
-              />
-              <p className="text-xs text-amber-600 mt-1">Este valor es solo para referencia, no afecta las facturas.</p>
+              <div className="flex gap-2">
+                <Input
+                  type="number"
+                  placeholder="Ej: 500000"
+                  value={budget}
+                  onChange={e => { setBudget(e.target.value); setBudgetSaved(false); }}
+                  className="h-10 bg-white border-amber-300 focus:border-amber-500"
+                />
+                <Button onClick={saveBudget} className="h-10 bg-amber-500 hover:bg-amber-600 text-white shrink-0 gap-1.5">
+                  <Save className="w-4 h-4" />
+                  {budgetSaved ? '¡Fijado!' : 'Fijar'}
+                </Button>
+              </div>
+              <p className="text-xs text-amber-600 mt-1">{localStorage.getItem('cajaMenorBudget') ? '✓ Presupuesto fijo guardado' : 'Ingresa el monto y presiona Fijar para guardarlo.'}</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-white rounded-xl p-3 border border-amber-200 text-center">
