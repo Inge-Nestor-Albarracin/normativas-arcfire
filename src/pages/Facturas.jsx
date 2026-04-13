@@ -162,7 +162,7 @@ export default function Facturas() {
     if (invoice.is_gasolina) {
       doc.setTextColor(220, 38, 38);
       doc.setFont('helvetica', 'bold');
-      doc.text('⛽ GASOLINA', 90, 52);
+      doc.text('GASOLINA', 90, 52);
       doc.setTextColor(50, 50, 50);
       doc.setFont('helvetica', 'normal');
     }
@@ -533,7 +533,7 @@ export default function Facturas() {
                                 <p className="font-semibold text-slate-900">{invoice.supplier_name || 'Proveedor desconocido'}</p>
                                 {invoice.invoice_number && <Badge variant="outline" className="text-xs">N° {invoice.invoice_number}</Badge>}
                                 <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusColors[invoice.status] || statusColors.procesada}`}>{invoice.status}</span>
-                                {invoice.is_gasolina && <Badge className="text-xs bg-orange-100 text-orange-700 border-orange-200">⛽ Gasolina</Badge>}
+                                {invoice.is_gasolina && <Badge className="text-xs bg-orange-100 text-orange-700 border-orange-200">Gasolina</Badge>}
                               </div>
                               <p className="text-sm text-slate-500 mt-0.5">
                                 {invoice.date || '-'} · {items.length} item(s) ·
