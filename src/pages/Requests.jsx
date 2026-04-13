@@ -7,20 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  FileText, Plus, Clock, CheckCircle2, XCircle, Calendar, User,
-  MessageSquare, Upload, Image as ImageIcon, Pencil, Trash2
-} from 'lucide-react';
+import { FileText, Plus, Clock, CheckCircle2, XCircle, Calendar, User, MessageSquare, Upload, Image as ImageIcon, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from "@/lib/utils";
 
@@ -38,17 +29,9 @@ const statusColors = {
   aprobada: 'bg-green-100 text-green-700 border-green-200',
   rechazada: 'bg-red-100 text-red-700 border-red-200'
 };
-
 const statusLabels = { pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada' };
 
-const emptyForm = {
-  request_type: 'dia_libre',
-  subject: '',
-  description: '',
-  start_date: '',
-  end_date: '',
-  attachment_url: ''
-};
+const emptyForm = { request_type: 'dia_libre', subject: '', description: '', start_date: '', end_date: '', attachment_url: '' };
 
 export default function Requests() {
   const [user, setUser] = useState(null);
@@ -56,14 +39,11 @@ export default function Requests() {
   const [editingRequest, setEditingRequest] = useState(null);
   const [responseDialog, setResponseDialog] = useState(null);
   const [responseNotes, setResponseNotes] = useState('');
-  const queryClient = useQueryClient();
-
   const [formData, setFormData] = useState(emptyForm);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    base44.auth.me().then(setUser);
-  }, []);
+  useEffect(() => { base44.auth.me().then(setUser); }, []);
 
   const isRRHH = user?.role === 'admin';
 
@@ -76,49 +56,25 @@ export default function Requests() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (data) => base44.entities.Request.create({
-      ...data,
-      employee_email: user.email,
-      employee_name: user.full_name,
-      status: 'pendiente'
-    }),
-    onSuccess: () => {
-      queryClient.invalidateQueries(['requests']);
-      toast.success('Solicitud enviada exitosamente');
-      setIsDialogOpen(false);
-      setFormData(emptyForm);
-    }
+    mutationFn: (data) => base44.entities.Request.create({ ...data, employee_email: user.email, employee_name: user.full_name, status: 'pendiente' }),
+    onSuccess: () => { queryClient.invalidateQueries(['requests']); toast.success('Solicitud enviada'); setIsDialogOpen(false); setFormData(emptyForm); }
   });
 
   const editMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Request.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries(['requests']);
-      toast.success('Solicitud actualizada');
-      setEditingRequest(null);
-      setIsDialogOpen(false);
-      setFormData(emptyForm);
-    }
+    onSuccess: () => { queryClient.invalidateQueries(['requests']); toast.success('Solicitud actualizada'); setIsDialogOpen(false); setEditingRequest(null); setFormData(emptyForm); }
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.Request.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries(['requests']);
-      toast.success('Solicitud eliminada');
-    }
+    onSuccess: () => { queryClient.invalidateQueries(['requests']); toast.success('Solicitud eliminada'); }
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: ({ id, status, notes }) => base44.entities.Request.update(id, {
-      status,
-      response_notes: notes,
-      response_date: new Date().toISOString()
-    }),
+    mutationFn: ({ id, status, notes }) => base44.entities.Request.update(id, { status, response_notes: notes, response_date: new Date().toISOString() }),
     onSuccess: async (_, vars) => {
       queryClient.invalidateQueries(['requests']);
       toast.success('Solicitud actualizada');
-      // Notificar al empleado
       const req = responseDialog;
       if (req?.employee_email) {
         const statusText = vars.status === 'aprobada' ? 'APROBADA ✅' : 'RECHAZADA ❌';
@@ -141,11 +97,8 @@ export default function Requests() {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
       setFormData(prev => ({ ...prev, attachment_url: file_url }));
       toast.success('Archivo adjuntado');
-    } catch {
-      toast.error('Error al subir archivo');
-    } finally {
-      setUploadingFile(false);
-    }
+    } catch { toast.error('Error al subir archivo'); }
+    finally { setUploadingFile(false); }
   };
 
   const handleSubmit = (e) => {
@@ -159,106 +112,17 @@ export default function Requests() {
 
   const openEdit = (req) => {
     setEditingRequest(req);
-    setFormData({
-      request_type: req.request_type,
-      subject: req.subject,
-      description: req.description,
-      start_date: req.start_date || '',
-      end_date: req.end_date || '',
-      attachment_url: req.attachment_url || ''
-    });
+    setFormData({ request_type: req.request_type, subject: req.subject, description: req.description, start_date: req.start_date || '', end_date: req.end_date || '', attachment_url: req.attachment_url || '' });
     setIsDialogOpen(true);
   };
 
-  const handleDelete = (req) => {
-    if (confirm(`¿Eliminar la solicitud "${req.subject}"?`)) {
-      deleteMutation.mutate(req.id);
-    }
-  };
-
-  const handleResponse = (status) => {
-    if (!responseDialog) return;
-    updateStatusMutation.mutate({ id: responseDialog.id, status, notes: responseNotes });
-  };
+  const closeFormDialog = () => { setIsDialogOpen(false); setEditingRequest(null); setFormData(emptyForm); };
 
   const pendingRequests = requests.filter(r => r.status === 'pendiente');
   const approvedRequests = requests.filter(r => r.status === 'aprobada');
   const rejectedRequests = requests.filter(r => r.status === 'rechazada');
 
-  const dialogContent = (
-    <Dialog open={isDialogOpen} onOpenChange={(open) => {
-      setIsDialogOpen(open);
-      if (!open) { setEditingRequest(null); setFormData(emptyForm); }
-    }}>
-      {!editingRequest && (
-        <DialogTrigger asChild>
-          <Button className="gap-2 bg-red-600 hover:bg-red-700">
-            <Plus className="w-4 h-4" />Nueva solicitud
-          </Button>
-        </DialogTrigger>
-      )}
-      <DialogContent className="max-w-xl">
-        <DialogHeader>
-          <DialogTitle>{editingRequest ? 'Editar solicitud' : 'Enviar solicitud a RRHH'}</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <Label>Tipo de solicitud *</Label>
-            <Select value={formData.request_type} onValueChange={(v) => setFormData(prev => ({ ...prev, request_type: v }))}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {requestTypes.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label>Asunto *</Label>
-            <Input value={formData.subject} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, subject: v })); }} placeholder="Ej: Solicitud de vacaciones" required />
-          </div>
-          <div>
-            <Label>Descripción *</Label>
-            <Textarea value={formData.description} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, description: v })); }} placeholder="Explica el motivo..." rows={4} required />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label>Fecha inicio</Label>
-              <Input type="date" value={formData.start_date} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, start_date: v })); }} />
-            </div>
-            <div>
-              <Label>Fecha fin</Label>
-              <Input type="date" value={formData.end_date} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, end_date: v })); }} />
-            </div>
-          </div>
-          <div>
-            <Label>Adjuntar documento/foto (opcional)</Label>
-            <div className="mt-2">
-              {formData.attachment_url ? (
-                <div className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg">
-                  <ImageIcon className="w-5 h-5 text-green-600" />
-                  <span className="text-sm text-gray-700 flex-1">Archivo adjunto</span>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setFormData(prev => ({ ...prev, attachment_url: '' }))}>Quitar</Button>
-                </div>
-              ) : (
-                <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-red-500 hover:bg-red-50/50 transition-colors">
-                  <Upload className="w-5 h-5 text-gray-500" />
-                  <span className="text-sm text-gray-600">{uploadingFile ? 'Subiendo...' : 'Click para adjuntar foto/documento'}</span>
-                  <input type="file" accept="image/*,.pdf" onChange={handleFileUpload} disabled={uploadingFile} className="hidden" />
-                </label>
-              )}
-            </div>
-          </div>
-          <div className="flex justify-end gap-3 pt-2">
-            <Button type="button" variant="outline" onClick={() => { setIsDialogOpen(false); setEditingRequest(null); setFormData(emptyForm); }}>Cancelar</Button>
-            <Button type="submit" className="bg-red-600 hover:bg-red-700" disabled={createMutation.isPending || editMutation.isPending}>
-              {editingRequest ? 'Guardar cambios' : 'Enviar solicitud'}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-
-  const RequestsTable = ({ list }) => (
+  const renderTable = (list) => (
     <Card className="border-slate-200 shadow-sm">
       <CardContent className="p-0">
         <Table>
@@ -288,9 +152,7 @@ export default function Requests() {
                   </TableCell>
                 )}
                 <TableCell>
-                  <Badge variant="outline" className="text-xs">
-                    {requestTypes.find(t => t.value === request.request_type)?.label}
-                  </Badge>
+                  <Badge variant="outline" className="text-xs">{requestTypes.find(t => t.value === request.request_type)?.label}</Badge>
                 </TableCell>
                 <TableCell className="font-medium">{request.subject}</TableCell>
                 <TableCell>
@@ -303,25 +165,18 @@ export default function Requests() {
                   )}
                 </TableCell>
                 <TableCell>
-                  <Badge className={cn("border", statusColors[request.status])}>
-                    {statusLabels[request.status]}
-                  </Badge>
+                  <Badge className={cn("border", statusColors[request.status])}>{statusLabels[request.status]}</Badge>
                 </TableCell>
-                <TableCell className="text-sm text-slate-600">
-                  {new Date(request.created_date).toLocaleDateString('es-ES')}
-                </TableCell>
+                <TableCell className="text-sm text-slate-600">{new Date(request.created_date).toLocaleDateString('es-ES')}</TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
                     <Button variant="ghost" size="sm" onClick={() => setResponseDialog(request)}>
                       <MessageSquare className="w-4 h-4" />
                     </Button>
-                    {/* Empleado puede editar/eliminar solo pendientes; RRHH puede siempre */}
                     {(isRRHH || (!isRRHH && request.status === 'pendiente' && request.employee_email === user?.email)) && (
                       <>
-                        <Button variant="ghost" size="sm" onClick={() => openEdit(request)}>
-                          <Pencil className="w-4 h-4" />
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => handleDelete(request)} className="text-red-500 hover:text-red-700 hover:bg-red-50">
+                        <Button variant="ghost" size="sm" onClick={() => openEdit(request)}><Pencil className="w-4 h-4" /></Button>
+                        <Button variant="ghost" size="sm" onClick={() => { if (confirm(`¿Eliminar "${request.subject}"?`)) deleteMutation.mutate(request.id); }} className="text-red-500 hover:text-red-700 hover:bg-red-50">
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </>
@@ -331,11 +186,7 @@ export default function Requests() {
               </TableRow>
             ))}
             {list.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={isRRHH ? 7 : 6} className="text-center py-8 text-slate-500">
-                  No hay solicitudes en esta categoría
-                </TableCell>
-              </TableRow>
+              <TableRow><TableCell colSpan={isRRHH ? 7 : 6} className="text-center py-8 text-slate-500">No hay solicitudes en esta categoría</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
@@ -351,58 +202,94 @@ export default function Requests() {
             <h1 className="text-3xl font-bold text-slate-900">{isRRHH ? 'Solicitudes de Empleados' : 'Mis Solicitudes'}</h1>
             <p className="text-slate-600 mt-1">{isRRHH ? 'Gestiona las solicitudes del personal' : 'Envía solicitudes de días libres, permisos y más'}</p>
           </div>
-          {!isRRHH && dialogContent}
+          {!isRRHH && (
+            <Button className="gap-2 bg-red-600 hover:bg-red-700" onClick={() => setIsDialogOpen(true)}>
+              <Plus className="w-4 h-4" />Nueva solicitud
+            </Button>
+          )}
         </div>
 
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-            <Card className="border-slate-200">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div><p className="text-sm text-slate-600">Pendientes</p><p className="text-2xl font-bold text-slate-900">{pendingRequests.length}</p></div>
-                <div className="w-12 h-12 rounded-lg bg-yellow-100 flex items-center justify-center"><Clock className="w-6 h-6 text-yellow-600" /></div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="border-slate-200">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div><p className="text-sm text-slate-600">Aprobadas</p><p className="text-2xl font-bold text-slate-900">{approvedRequests.length}</p></div>
-                <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center"><CheckCircle2 className="w-6 h-6 text-green-600" /></div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="border-slate-200">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div><p className="text-sm text-slate-600">Rechazadas</p><p className="text-2xl font-bold text-slate-900">{rejectedRequests.length}</p></div>
-                <div className="w-12 h-12 rounded-lg bg-red-100 flex items-center justify-center"><XCircle className="w-6 h-6 text-red-600" /></div>
-              </div>
-            </CardContent>
-          </Card>
+          <Card className="border-slate-200"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-slate-600">Pendientes</p><p className="text-2xl font-bold text-slate-900">{pendingRequests.length}</p></div><div className="w-12 h-12 rounded-lg bg-yellow-100 flex items-center justify-center"><Clock className="w-6 h-6 text-yellow-600" /></div></div></CardContent></Card>
+          <Card className="border-slate-200"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-slate-600">Aprobadas</p><p className="text-2xl font-bold text-slate-900">{approvedRequests.length}</p></div><div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center"><CheckCircle2 className="w-6 h-6 text-green-600" /></div></div></CardContent></Card>
+          <Card className="border-slate-200"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-slate-600">Rechazadas</p><p className="text-2xl font-bold text-slate-900">{rejectedRequests.length}</p></div><div className="w-12 h-12 rounded-lg bg-red-100 flex items-center justify-center"><XCircle className="w-6 h-6 text-red-600" /></div></div></CardContent></Card>
         </div>
 
         <Tabs defaultValue="pendientes" className="space-y-6">
           <TabsList className="bg-white border border-gray-200 p-1 rounded-lg w-full flex overflow-x-auto">
-            {[
-              { v: 'pendientes', label: `Pendientes (${pendingRequests.length})` },
-              { v: 'aprobadas', label: `Aprobadas (${approvedRequests.length})` },
-              { v: 'rechazadas', label: `Rechazadas (${rejectedRequests.length})` },
-              { v: 'todas', label: `Todas (${requests.length})` },
-            ].map(({ v, label }) => (
-              <TabsTrigger key={v} value={v} className="flex-1 min-w-0 text-xs sm:text-sm rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">
-                {label}
-              </TabsTrigger>
-            ))}
+            <TabsTrigger value="pendientes" className="flex-1 min-w-0 text-xs sm:text-sm rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">Pendientes ({pendingRequests.length})</TabsTrigger>
+            <TabsTrigger value="aprobadas" className="flex-1 min-w-0 text-xs sm:text-sm rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">Aprobadas ({approvedRequests.length})</TabsTrigger>
+            <TabsTrigger value="rechazadas" className="flex-1 min-w-0 text-xs sm:text-sm rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">Rechazadas ({rejectedRequests.length})</TabsTrigger>
+            <TabsTrigger value="todas" className="flex-1 min-w-0 text-xs sm:text-sm rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">Todas ({requests.length})</TabsTrigger>
           </TabsList>
-
-          <TabsContent value="pendientes"><RequestsTable list={pendingRequests} /></TabsContent>
-          <TabsContent value="aprobadas"><RequestsTable list={approvedRequests} /></TabsContent>
-          <TabsContent value="rechazadas"><RequestsTable list={rejectedRequests} /></TabsContent>
-          <TabsContent value="todas"><RequestsTable list={requests} /></TabsContent>
+          <TabsContent value="pendientes">{renderTable(pendingRequests)}</TabsContent>
+          <TabsContent value="aprobadas">{renderTable(approvedRequests)}</TabsContent>
+          <TabsContent value="rechazadas">{renderTable(rejectedRequests)}</TabsContent>
+          <TabsContent value="todas">{renderTable(requests)}</TabsContent>
         </Tabs>
 
-        {editingRequest && isDialogOpen && dialogContent}
+        {/* Form Dialog (nueva + editar) */}
+        <Dialog open={isDialogOpen} onOpenChange={(open) => { if (!open) closeFormDialog(); }}>
+          <DialogContent className="max-w-xl">
+            <DialogHeader>
+              <DialogTitle>{editingRequest ? 'Editar solicitud' : 'Enviar solicitud a RRHH'}</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <Label>Tipo de solicitud *</Label>
+                <Select value={formData.request_type} onValueChange={(v) => setFormData(prev => ({ ...prev, request_type: v }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {requestTypes.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Asunto *</Label>
+                <Input value={formData.subject} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, subject: v })); }} placeholder="Ej: Solicitud de vacaciones" required />
+              </div>
+              <div>
+                <Label>Descripción *</Label>
+                <Textarea value={formData.description} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, description: v })); }} placeholder="Explica el motivo..." rows={4} required />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Fecha inicio</Label>
+                  <Input type="date" value={formData.start_date} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, start_date: v })); }} />
+                </div>
+                <div>
+                  <Label>Fecha fin</Label>
+                  <Input type="date" value={formData.end_date} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, end_date: v })); }} />
+                </div>
+              </div>
+              <div>
+                <Label>Adjuntar documento/foto (opcional)</Label>
+                <div className="mt-2">
+                  {formData.attachment_url ? (
+                    <div className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg">
+                      <ImageIcon className="w-5 h-5 text-green-600" />
+                      <span className="text-sm text-gray-700 flex-1">Archivo adjunto</span>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setFormData(prev => ({ ...prev, attachment_url: '' }))}>Quitar</Button>
+                    </div>
+                  ) : (
+                    <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-red-500 hover:bg-red-50/50 transition-colors">
+                      <Upload className="w-5 h-5 text-gray-500" />
+                      <span className="text-sm text-gray-600">{uploadingFile ? 'Subiendo...' : 'Click para adjuntar foto/documento'}</span>
+                      <input type="file" accept="image/*,.pdf" onChange={handleFileUpload} disabled={uploadingFile} className="hidden" />
+                    </label>
+                  )}
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 pt-2">
+                <Button type="button" variant="outline" onClick={closeFormDialog}>Cancelar</Button>
+                <Button type="submit" className="bg-red-600 hover:bg-red-700" disabled={createMutation.isPending || editMutation.isPending}>
+                  {editingRequest ? 'Guardar cambios' : 'Enviar solicitud'}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
 
         {/* Response Dialog */}
         <Dialog open={!!responseDialog} onOpenChange={() => { setResponseDialog(null); setResponseNotes(''); }}>
@@ -416,16 +303,11 @@ export default function Requests() {
                   <div className="grid grid-cols-2 gap-4 p-4 bg-slate-50 rounded-lg">
                     <div><p className="text-sm text-slate-600">Empleado</p><p className="font-medium">{responseDialog.employee_name}</p></div>
                     <div><p className="text-sm text-slate-600">Tipo</p><p className="font-medium">{requestTypes.find(t => t.value === responseDialog.request_type)?.label}</p></div>
-                    <div>
-                      <p className="text-sm text-slate-600">Estado</p>
-                      <Badge className={cn("border mt-1", statusColors[responseDialog.status])}>{statusLabels[responseDialog.status]}</Badge>
-                    </div>
+                    <div><p className="text-sm text-slate-600">Estado</p><Badge className={cn("border mt-1", statusColors[responseDialog.status])}>{statusLabels[responseDialog.status]}</Badge></div>
                     <div><p className="text-sm text-slate-600">Fecha solicitud</p><p className="font-medium">{new Date(responseDialog.created_date).toLocaleDateString('es-ES')}</p></div>
                   </div>
-
                   <div><Label className="text-base font-semibold">Asunto</Label><p className="mt-1 text-slate-700">{responseDialog.subject}</p></div>
                   <div><Label className="text-base font-semibold">Descripción</Label><p className="mt-1 text-slate-700 whitespace-pre-line">{responseDialog.description}</p></div>
-
                   {(responseDialog.start_date || responseDialog.end_date) && (
                     <div>
                       <Label className="text-base font-semibold">Periodo solicitado</Label>
@@ -435,7 +317,6 @@ export default function Requests() {
                       </p>
                     </div>
                   )}
-
                   {responseDialog.attachment_url && (
                     <div>
                       <Label className="text-base font-semibold">Documento adjunto</Label>
@@ -453,17 +334,13 @@ export default function Requests() {
                       </div>
                     </div>
                   )}
-
                   {responseDialog.response_notes && (
                     <div className="p-4 bg-blue-50 rounded-lg">
                       <Label className="text-base font-semibold">Respuesta de RRHH</Label>
                       <p className="mt-1 text-slate-700">{responseDialog.response_notes}</p>
-                      {responseDialog.response_date && (
-                        <p className="text-xs text-slate-500 mt-2">Respondido el {new Date(responseDialog.response_date).toLocaleDateString('es-ES')}</p>
-                      )}
+                      {responseDialog.response_date && <p className="text-xs text-slate-500 mt-2">Respondido el {new Date(responseDialog.response_date).toLocaleDateString('es-ES')}</p>}
                     </div>
                   )}
-
                   {isRRHH && responseDialog.status === 'pendiente' && (
                     <div className="space-y-3">
                       <div>
@@ -471,10 +348,10 @@ export default function Requests() {
                         <Textarea value={responseNotes} onChange={(e) => setResponseNotes(e.target.value)} placeholder="Agrega comentarios sobre tu decisión..." rows={3} />
                       </div>
                       <div className="flex justify-end gap-3">
-                        <Button variant="outline" onClick={() => handleResponse('rechazada')} className="text-red-600 border-red-200 hover:bg-red-50">
+                        <Button variant="outline" onClick={() => updateStatusMutation.mutate({ id: responseDialog.id, status: 'rechazada', notes: responseNotes })} className="text-red-600 border-red-200 hover:bg-red-50">
                           <XCircle className="w-4 h-4 mr-2" />Rechazar
                         </Button>
-                        <Button onClick={() => handleResponse('aprobada')} className="bg-green-600 hover:bg-green-700">
+                        <Button onClick={() => updateStatusMutation.mutate({ id: responseDialog.id, status: 'aprobada', notes: responseNotes })} className="bg-green-600 hover:bg-green-700">
                           <CheckCircle2 className="w-4 h-4 mr-2" />Aprobar
                         </Button>
                       </div>
