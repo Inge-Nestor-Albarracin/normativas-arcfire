@@ -26,6 +26,7 @@ export default function Facturas() {
   const [invoiceData, setInvoiceData] = useState(null);
   const [isGasolina, setIsGasolina] = useState(false);
   const [expandedPhoto, setExpandedPhoto] = useState(null);
+  const [signedUrls, setSignedUrls] = useState({});
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -69,7 +70,8 @@ export default function Facturas() {
     if (!imageFile) { toast.error('Selecciona una imagen primero'); return; }
     setIsProcessing(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file: imageFile });
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: imageFile });
+      const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri, expires_in: 300 });
       const result = await base44.integrations.Core.InvokeLLM({
         prompt: `Analiza esta imagen de factura/recibo escrita a mano y extrae la información disponible.
         IMPORTANTE: Esta es una factura de tienda local colombiana escrita a mano. Las columnas son:
@@ -82,7 +84,7 @@ export default function Facturas() {
         El cliente siempre es ARCFIRE SAS con NIT 900.486.645-1 (no lo extraigas de la imagen).
         El total final es la suma de todos los Vr. TOTAL.
         Moneda siempre COP. Si no puedes leer un campo usa cadena vacía o 0.`,
-        file_urls: [file_url],
+        file_urls: [signed_url],
         response_json_schema: {
           type: "object",
           properties: {
@@ -111,7 +113,7 @@ export default function Facturas() {
           }
         }
       });
-      setInvoiceData({ ...result, image_url: file_url, buyer_name: BUYER_NAME, buyer_nit: BUYER_NIT });
+      setInvoiceData({ ...result, image_uri: file_uri, buyer_name: BUYER_NAME, buyer_nit: BUYER_NIT });
       toast.success('¡Factura procesada exitosamente!');
     } catch (error) {
       toast.error('Error al procesar: ' + error.message);
@@ -132,7 +134,8 @@ export default function Facturas() {
       is_gasolina: isGasolina,
       upload_date: new Date().toISOString(),
       uploaded_by_name: user?.full_name || '',
-      uploaded_by_email: user?.email || ''
+      uploaded_by_email: user?.email || '',
+      image_url: undefined
     });
   };
 
@@ -545,8 +548,17 @@ export default function Facturas() {
                             </div>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            {invoice.image_url && (
-                              <Button size="sm" variant="outline" onClick={() => setExpandedPhoto(isPhotoExpanded ? null : invoice.id)} className="gap-1">
+                            {(invoice.image_uri || invoice.image_url) && (
+                              <Button size="sm" variant="outline" onClick={async () => {
+                                if (isPhotoExpanded) { setExpandedPhoto(null); return; }
+                                if (invoice.image_uri && !signedUrls[invoice.id]) {
+                                  try {
+                                    const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: invoice.image_uri, expires_in: 300 });
+                                    setSignedUrls(prev => ({ ...prev, [invoice.id]: signed_url }));
+                                  } catch { toast.error('No se pudo cargar la imagen'); return; }
+                                }
+                                setExpandedPhoto(invoice.id);
+                              }} className="gap-1">
                                 <ImageIcon className="w-4 h-4" />
                                 {isPhotoExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                               </Button>
@@ -562,21 +574,25 @@ export default function Facturas() {
                           </div>
                         </div>
                         {/* Foto expandible */}
-                        {isPhotoExpanded && invoice.image_url && (
-                          <div className="mt-4 border-t pt-4">
-                            <p className="text-xs text-slate-500 mb-2 flex items-center gap-1"><ImageIcon className="w-3 h-3" />Foto original de la factura</p>
-                            <a href={invoice.image_url} target="_blank" rel="noopener noreferrer">
-                              {invoice.image_url.match(/\.(jpg|jpeg|png|gif|webp)$/i) || !invoice.image_url.includes('.pdf') ? (
-                                <img src={invoice.image_url} alt="Factura original" className="max-w-full max-h-96 object-contain rounded-lg border border-slate-200 cursor-zoom-in hover:opacity-90 transition-opacity" />
-                              ) : (
-                                <div className="flex items-center gap-3 p-4 border rounded-lg hover:bg-slate-50">
-                                  <FileText className="w-6 h-6 text-red-600" />
-                                  <span className="text-sm text-blue-600 hover:underline">Ver PDF original</span>
-                                </div>
-                              )}
-                            </a>
-                          </div>
-                        )}
+                        {isPhotoExpanded && (invoice.image_uri || invoice.image_url) && (() => {
+                          const displayUrl = invoice.image_uri ? signedUrls[invoice.id] : invoice.image_url;
+                          if (!displayUrl) return null;
+                          return (
+                            <div className="mt-4 border-t pt-4">
+                              <p className="text-xs text-slate-500 mb-2 flex items-center gap-1"><ImageIcon className="w-3 h-3" />Foto original de la factura</p>
+                              <a href={displayUrl} target="_blank" rel="noopener noreferrer">
+                                {displayUrl.match(/\.(jpg|jpeg|png|gif|webp)$/i) || !displayUrl.includes('.pdf') ? (
+                                  <img src={displayUrl} alt="Factura original" className="max-w-full max-h-96 object-contain rounded-lg border border-slate-200 cursor-zoom-in hover:opacity-90 transition-opacity" />
+                                ) : (
+                                  <div className="flex items-center gap-3 p-4 border rounded-lg hover:bg-slate-50">
+                                    <FileText className="w-6 h-6 text-red-600" />
+                                    <span className="text-sm text-blue-600 hover:underline">Ver PDF original</span>
+                                  </div>
+                                )}
+                              </a>
+                            </div>
+                          );
+                        })()}
                       </CardContent>
                     </Card>
                   );
