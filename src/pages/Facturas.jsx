@@ -130,6 +130,7 @@ export default function Facturas() {
       items_json: JSON.stringify(items || []),
       status: 'procesada',
       is_gasolina: isGasolina,
+      upload_date: new Date().toISOString(),
       uploaded_by_name: user?.full_name || '',
       uploaded_by_email: user?.email || ''
     });

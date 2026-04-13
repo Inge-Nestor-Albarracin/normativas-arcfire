@@ -185,7 +185,7 @@ export default function Requests() {
   const approvedRequests = requests.filter(r => r.status === 'aprobada');
   const rejectedRequests = requests.filter(r => r.status === 'rechazada');
 
-  const RequestFormDialog = () => (
+  const dialogContent = (
     <Dialog open={isDialogOpen} onOpenChange={(open) => {
       setIsDialogOpen(open);
       if (!open) { setEditingRequest(null); setFormData(emptyForm); }
@@ -204,7 +204,7 @@ export default function Requests() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <Label>Tipo de solicitud *</Label>
-            <Select value={formData.request_type} onValueChange={(v) => setFormData({ ...formData, request_type: v })}>
+            <Select value={formData.request_type} onValueChange={(v) => setFormData(prev => ({ ...prev, request_type: v }))}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 {requestTypes.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
@@ -213,20 +213,20 @@ export default function Requests() {
           </div>
           <div>
             <Label>Asunto *</Label>
-            <Input value={formData.subject} onChange={(e) => setFormData({ ...formData, subject: e.target.value })} placeholder="Ej: Solicitud de vacaciones" required />
+            <Input value={formData.subject} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, subject: v })); }} placeholder="Ej: Solicitud de vacaciones" required />
           </div>
           <div>
             <Label>Descripción *</Label>
-            <Textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} placeholder="Explica el motivo..." rows={4} required />
+            <Textarea value={formData.description} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, description: v })); }} placeholder="Explica el motivo..." rows={4} required />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label>Fecha inicio</Label>
-              <Input type="date" value={formData.start_date} onChange={(e) => setFormData({ ...formData, start_date: e.target.value })} />
+              <Input type="date" value={formData.start_date} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, start_date: v })); }} />
             </div>
             <div>
               <Label>Fecha fin</Label>
-              <Input type="date" value={formData.end_date} onChange={(e) => setFormData({ ...formData, end_date: e.target.value })} />
+              <Input type="date" value={formData.end_date} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, end_date: v })); }} />
             </div>
           </div>
           <div>
@@ -236,7 +236,7 @@ export default function Requests() {
                 <div className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg">
                   <ImageIcon className="w-5 h-5 text-green-600" />
                   <span className="text-sm text-gray-700 flex-1">Archivo adjunto</span>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setFormData({ ...formData, attachment_url: '' })}>Quitar</Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setFormData(prev => ({ ...prev, attachment_url: '' }))}>Quitar</Button>
                 </div>
               ) : (
                 <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-red-500 hover:bg-red-50/50 transition-colors">
@@ -351,7 +351,7 @@ export default function Requests() {
             <h1 className="text-3xl font-bold text-slate-900">{isRRHH ? 'Solicitudes de Empleados' : 'Mis Solicitudes'}</h1>
             <p className="text-slate-600 mt-1">{isRRHH ? 'Gestiona las solicitudes del personal' : 'Envía solicitudes de días libres, permisos y más'}</p>
           </div>
-          {!isRRHH && <RequestFormDialog />}
+          {!isRRHH && dialogContent}
         </div>
 
         {/* Stats */}
@@ -402,8 +402,7 @@ export default function Requests() {
           <TabsContent value="todas"><RequestsTable list={requests} /></TabsContent>
         </Tabs>
 
-        {/* Dialog editar (cuando se abre desde tabla) */}
-        {editingRequest && isDialogOpen && <RequestFormDialog />}
+        {editingRequest && isDialogOpen && dialogContent}
 
         {/* Response Dialog */}
         <Dialog open={!!responseDialog} onOpenChange={() => { setResponseDialog(null); setResponseNotes(''); }}>

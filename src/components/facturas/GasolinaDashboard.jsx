@@ -17,7 +17,7 @@ export default function GasolinaDashboard({ invoices }) {
     const cutoff = new Date();
     cutoff.setMonth(cutoff.getMonth() - parseInt(rangeMonths));
     return gasolinaInvoices.filter(i => {
-      const d = i.date ? new Date(i.date) : new Date(i.created_date);
+      const d = new Date(i.upload_date || i.created_date);
       return d >= cutoff;
     });
   }, [gasolinaInvoices, rangeMonths]);
@@ -29,7 +29,7 @@ export default function GasolinaDashboard({ invoices }) {
   const byMonth = useMemo(() => {
     const map = {};
     filtered.forEach(i => {
-      const raw = i.date || i.created_date?.substring(0, 10);
+      const raw = (i.upload_date || i.created_date)?.substring(0, 10);
       const key = raw ? raw.substring(0, 7) : 'Sin fecha';
       if (!map[key]) map[key] = { month: key, total: 0, count: 0 };
       map[key].total += Number(i.total) || 0;

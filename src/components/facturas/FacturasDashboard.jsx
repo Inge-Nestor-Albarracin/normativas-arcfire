@@ -49,7 +49,7 @@ export default function FacturasDashboard({ invoices }) {
       const start = getStartDate(period);
       if (start) {
         list = list.filter(inv => {
-          const d = parseDate(inv.date) || new Date(inv.created_date);
+          const d = new Date(inv.upload_date || inv.created_date);
           return d && d >= start;
         });
       }
@@ -59,7 +59,7 @@ export default function FacturasDashboard({ invoices }) {
     if (dateFrom) {
       const from = new Date(dateFrom);
       list = list.filter(inv => {
-        const d = parseDate(inv.date) || new Date(inv.created_date);
+        const d = new Date(inv.upload_date || inv.created_date);
         return d && d >= from;
       });
     }
@@ -67,7 +67,7 @@ export default function FacturasDashboard({ invoices }) {
       const to = new Date(dateTo);
       to.setHours(23, 59, 59);
       list = list.filter(inv => {
-        const d = parseDate(inv.date) || new Date(inv.created_date);
+        const d = new Date(inv.upload_date || inv.created_date);
         return d && d <= to;
       });
     }
@@ -86,7 +86,7 @@ export default function FacturasDashboard({ invoices }) {
   const currentMonthInvoices = useMemo(() => {
     const now = new Date();
     return invoices.filter(inv => {
-      const d = parseDate(inv.date) || new Date(inv.created_date);
+      const d = new Date(inv.upload_date || inv.created_date);
       return d && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
     });
   }, [invoices]);
@@ -112,7 +112,7 @@ export default function FacturasDashboard({ invoices }) {
   const chartData = useMemo(() => {
     const map = {};
     filtered.forEach(inv => {
-      const d = parseDate(inv.date) || new Date(inv.created_date);
+      const d = new Date(inv.upload_date || inv.created_date);
       if (!d) return;
       let key;
       if (period === '7d' || period === '30d') {

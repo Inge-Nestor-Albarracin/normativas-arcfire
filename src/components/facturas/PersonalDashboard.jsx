@@ -94,7 +94,7 @@ export default function PersonalDashboard() {
       const start = getStartDate(period);
       if (start) {
         list = list.filter(inv => {
-          const d = parseDate(inv.date) || new Date(inv.created_date);
+          const d = new Date(inv.upload_date || inv.created_date);
           return d && d >= start;
         });
       }
@@ -106,7 +106,7 @@ export default function PersonalDashboard() {
     const now = new Date();
     const map = {};
     invoices.filter(inv => inv.uploaded_by_email).forEach(inv => {
-      const d = parseDate(inv.date) || new Date(inv.created_date);
+      const d = new Date(inv.upload_date || inv.created_date);
       if (!d || d.getMonth() !== now.getMonth() || d.getFullYear() !== now.getFullYear()) return;
       const email = inv.uploaded_by_email;
       if (!map[email]) map[email] = 0;
