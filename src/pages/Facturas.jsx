@@ -15,7 +15,7 @@ import { toast } from 'sonner';
 import { jsPDF } from 'jspdf';
 
 const BUYER_NAME = 'ARCFIRE SAS';
-const BUYER_NIT = '900.486.645-1';
+const BUYER_NIT = '900.196.445-1';
 
 export default function Facturas() {
   const [user, setUser] = useState(null);
