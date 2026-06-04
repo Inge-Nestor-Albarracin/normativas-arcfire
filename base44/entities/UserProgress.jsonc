@@ -1,0 +1,61 @@
+{
+  "name": "UserProgress",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email del usuario"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "Nombre del usuario"
+    },
+    "training_id": {
+      "type": "string",
+      "description": "ID de la capacitaci\u00f3n"
+    },
+    "training_title": {
+      "type": "string",
+      "description": "T\u00edtulo de la capacitaci\u00f3n"
+    },
+    "video_progress": {
+      "type": "number",
+      "default": 0,
+      "description": "Porcentaje de video visto (0-100)"
+    },
+    "video_completed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Si alcanz\u00f3 90% del video"
+    },
+    "video_completed_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fecha de completaci\u00f3n del video"
+    },
+    "form_submitted": {
+      "type": "boolean",
+      "default": false,
+      "description": "Si complet\u00f3 el formulario"
+    },
+    "form_submitted_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fecha de env\u00edo del formulario"
+    },
+    "fully_completed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Video + Formulario completados"
+    },
+    "last_watched": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\u00daltima vez que vio el video"
+    }
+  },
+  "required": [
+    "user_email",
+    "training_id"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "department": {
+      "type": "string",
+      "enum": [
+        "administrativo",
+        "operativo",
+        "jefe_directo",
+        "contable"
+      ],
+      "description": "Tipo de empleado"
+    },
+    "position": {
+      "type": "string",
+      "description": "Cargo del empleado"
+    },
+    "hire_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Fecha de ingreso"
+    },
+    "manager_email": {
+      "type": "string",
+      "description": "Email del jefe directo asignado"
+    },
+    "evaluation_day": {
+      "type": "number",
+      "description": "D\u00eda del mes para enviar recordatorio de evaluaci\u00f3n (1-28)",
+      "minimum": 1,
+      "maximum": 28
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "last_reminder_sent": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\u00daltima notificaci\u00f3n enviada"
+    }
+  },
+  "required": [
+    "department",
+    "position",
+    "hire_date",
+    "manager_email",
+    "evaluation_day",
+    "last_reminder_sent"
+  ]
+}

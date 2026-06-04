@@ -1,0 +1,28 @@
+{
+  "name": "TimeDebt",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email del empleado"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Fecha del registro"
+    },
+    "minutes": {
+      "type": "number",
+      "description": "Minutos que debe (positivo = debe, negativo = a favor)"
+    },
+    "reason": {
+      "type": "string",
+      "description": "Raz\u00f3n o descripci\u00f3n del registro"
+    }
+  },
+  "required": [
+    "user_email",
+    "date",
+    "minutes"
+  ]
+}

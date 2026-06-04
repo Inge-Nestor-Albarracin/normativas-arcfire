@@ -1,0 +1,69 @@
+{
+  "name": "Training",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "T\u00edtulo de la capacitaci\u00f3n"
+    },
+    "description": {
+      "type": "string",
+      "description": "Descripci\u00f3n del contenido"
+    },
+    "video_url": {
+      "type": "string",
+      "description": "URL del video (YouTube, Vimeo, etc.)"
+    },
+    "thumbnail_url": {
+      "type": "string",
+      "description": "Imagen de portada"
+    },
+    "form_url": {
+      "type": "string",
+      "description": "URL del formulario externo (Google Forms)"
+    },
+    "target_audience": {
+      "type": "string",
+      "enum": [
+        "administrativo",
+        "operativo",
+        "todos"
+      ],
+      "description": "P\u00fablico objetivo"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "induccion",
+        "seguridad",
+        "calidad",
+        "procesos",
+        "herramientas",
+        "normativas"
+      ],
+      "description": "Categor\u00eda de la capacitaci\u00f3n"
+    },
+    "duration_minutes": {
+      "type": "number",
+      "description": "Duraci\u00f3n en minutos"
+    },
+    "is_mandatory": {
+      "type": "boolean",
+      "default": true,
+      "description": "Es obligatoria para auditor\u00eda"
+    },
+    "order": {
+      "type": "number",
+      "description": "Orden de visualizaci\u00f3n"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "title",
+    "video_url",
+    "target_audience"
+  ]
+}

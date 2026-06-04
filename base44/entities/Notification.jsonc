@@ -1,0 +1,45 @@
+{
+  "name": "Notification",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email del destinatario"
+    },
+    "user_name": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "reminder",
+        "deadline",
+        "completion",
+        "new_training"
+      ],
+      "description": "Tipo de notificaci\u00f3n"
+    },
+    "training_id": {
+      "type": "string"
+    },
+    "training_title": {
+      "type": "string"
+    },
+    "message": {
+      "type": "string"
+    },
+    "sent": {
+      "type": "boolean",
+      "default": false
+    },
+    "sent_date": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "user_email",
+    "type",
+    "message"
+  ]
+}

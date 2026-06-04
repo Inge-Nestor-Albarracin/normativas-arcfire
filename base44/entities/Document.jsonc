@@ -1,0 +1,79 @@
+{
+  "name": "Document",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "T\u00edtulo del documento"
+    },
+    "description": {
+      "type": "string",
+      "description": "Descripci\u00f3n del contenido"
+    },
+    "file_url": {
+      "type": "string",
+      "description": "URL del archivo PDF"
+    },
+    "main_module": {
+      "type": "string",
+      "enum": [
+        "gestion_estrategica",
+        "produccion",
+        "comercial",
+        "compras",
+        "tesoreria",
+        "contabilidad",
+        "modulo_gh",
+        "sig"
+      ],
+      "description": "M\u00f3dulo principal"
+    },
+    "main_category": {
+      "type": "string",
+      "enum": [
+        "desplegables_politicas",
+        "procedimientos",
+        "manuales_guias_reglamentos",
+        "formatos",
+        "documentos_registros",
+        "calidad",
+        "ambiental",
+        "sg_sst",
+        "programas"
+      ],
+      "description": "Categor\u00eda principal"
+    },
+    "subcategory": {
+      "type": "string",
+      "enum": [
+        "politicas",
+        "procedimientos_sub",
+        "programas",
+        "manuales_guias_reglamentos_sub",
+        "formatos_sub",
+        "documentos_registros_sub"
+      ],
+      "description": "Subcategor\u00eda (solo para SIG)"
+    },
+    "target_audience": {
+      "type": "string",
+      "enum": [
+        "administrativo",
+        "operativo",
+        "todos"
+      ],
+      "description": "P\u00fablico objetivo"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "title",
+    "file_url",
+    "main_module",
+    "main_category",
+    "target_audience"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "EmployeeProfile",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email del empleado"
+    },
+    "vacation_days": {
+      "type": "number",
+      "description": "D\u00edas de vacaciones disponibles (definido por RRHH)"
+    },
+    "job_description_url": {
+      "type": "string",
+      "description": "URL del PDF con el descriptivo del cargo"
+    },
+    "job_description_name": {
+      "type": "string",
+      "description": "Nombre del archivo PDF"
+    },
+    "monthly_budget": {
+      "type": "number",
+      "description": "Presupuesto mensual asignado para caja menor (COP)"
+    }
+  },
+  "required": [
+    "user_email"
+  ]
+}

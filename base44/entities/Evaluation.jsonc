@@ -1,0 +1,96 @@
+{
+  "name": "Evaluation",
+  "type": "object",
+  "properties": {
+    "employee_email": {
+      "type": "string",
+      "description": "Email del empleado a evaluar"
+    },
+    "employee_name": {
+      "type": "string",
+      "description": "Nombre del empleado"
+    },
+    "employee_department": {
+      "type": "string",
+      "enum": [
+        "administrativo",
+        "operativo"
+      ],
+      "description": "Departamento del empleado"
+    },
+    "manager_email": {
+      "type": "string",
+      "description": "Email del jefe directo asignado"
+    },
+    "manager_name": {
+      "type": "string",
+      "description": "Nombre del jefe"
+    },
+    "month": {
+      "type": "string",
+      "description": "Mes de evaluaci\u00f3n (YYYY-MM)"
+    },
+    "position": {
+      "type": "string",
+      "description": "Cargo del empleado"
+    },
+    "initial_file_url": {
+      "type": "string",
+      "description": "PDF inicial subido por RRHH"
+    },
+    "initial_upload_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fecha de subida por RRHH"
+    },
+    "self_evaluation_scores": {
+      "type": "string",
+      "description": "JSON con puntuaciones de autoevaluaci\u00f3n por \u00edtem"
+    },
+    "self_evaluation_notes": {
+      "type": "string",
+      "description": "Comentarios del empleado"
+    },
+    "self_evaluation_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fecha de autoevaluaci\u00f3n"
+    },
+    "manager_evaluation_scores": {
+      "type": "string",
+      "description": "JSON con puntuaciones de evaluaci\u00f3n del jefe por \u00edtem"
+    },
+    "manager_feedback": {
+      "type": "string",
+      "description": "Retroalimentaci\u00f3n del jefe"
+    },
+    "manager_evaluation_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fecha de evaluaci\u00f3n del jefe"
+    },
+    "self_score_pct": {
+      "type": "number",
+      "description": "Porcentaje de autoevaluaci\u00f3n (0-100)"
+    },
+    "manager_score_pct": {
+      "type": "number",
+      "description": "Porcentaje final evaluaci\u00f3n del jefe (0-100)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "subida",
+        "autoevaluada",
+        "verificada"
+      ],
+      "default": "subida",
+      "description": "Estado: subida (RRHH) \u2192 autoevaluada (empleado) \u2192 verificada (jefe)"
+    }
+  },
+  "required": [
+    "employee_email",
+    "month",
+    "employee_department"
+  ]
+}
