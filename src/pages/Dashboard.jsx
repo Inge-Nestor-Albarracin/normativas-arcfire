@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import QuickAccessCard from '@/components/dashboard/QuickAccessCard';
 import StatsCard from '@/components/dashboard/StatsCard';
+import PersonOfMonthCard from '@/components/dashboard/PersonOfMonthCard';
 
 export default function Dashboard() {
   const [user, setUser] = useState(null);
@@ -208,6 +209,10 @@ export default function Dashboard() {
         {/* ===== EMPLEADO ===== */}
         {!isAdmin && !isManager && (
           <>
+            <div className="mb-8">
+              <PersonOfMonthCard />
+            </div>
+
             <Card className="mb-8 border-0 shadow-lg bg-gradient-to-r from-red-600 to-red-700 text-white overflow-hidden">
               <CardContent className="p-6">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
