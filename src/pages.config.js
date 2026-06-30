@@ -58,6 +58,7 @@ import ManageUsers from './pages/ManageUsers';
 import Requests from './pages/Requests';
 import TrainingDetail from './pages/TrainingDetail';
 import EmployeeProfile from './pages/EmployeeProfile';
+import Dashboard from './pages/Dashboard';
 import __Layout from './Layout.jsx';
 
 
@@ -73,6 +74,7 @@ export const PAGES = {
     "Requests": Requests,
     "TrainingDetail": TrainingDetail,
     "EmployeeProfile": EmployeeProfile,
+    "Dashboard": Dashboard,
 }
 
 export const pagesConfig = {

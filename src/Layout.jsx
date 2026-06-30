@@ -49,6 +49,7 @@ export default function Layout({ children, currentPageName }) {
   const isManager = user?.department === 'jefe_directo';
 
   const navigation = [
+    { name: 'Dashboard', page: 'Dashboard', icon: LayoutDashboard, adminOnly: false, hideForManager: false },
     { name: 'Inicio', page: 'Home', icon: Home, adminOnly: false, hideForAdmin: true, hideForManager: true },
     { name: 'Solicitudes', page: 'Requests', icon: FileText, adminOnly: false, hideForManager: false },
     { name: 'Documentos', page: 'Documents', icon: FolderOpen, adminOnly: false, hideForManager: false },
