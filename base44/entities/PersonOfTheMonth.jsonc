@@ -1,0 +1,47 @@
+{
+  "name": "PersonOfTheMonth",
+  "type": "object",
+  "properties": {
+    "month": {
+      "type": "string",
+      "description": "Mes (YYYY-MM)"
+    },
+    "person_email": {
+      "type": "string",
+      "description": "Email de la persona destacada"
+    },
+    "person_name": {
+      "type": "string",
+      "description": "Nombre de la persona destacada"
+    },
+    "department": {
+      "type": "string",
+      "description": "Departamento de la persona"
+    },
+    "score": {
+      "type": "number",
+      "description": "Puntaje total de actividad"
+    },
+    "completed_trainings": {
+      "type": "number",
+      "description": "Capacitaciones completadas en el mes"
+    },
+    "evaluation_avg": {
+      "type": "number",
+      "description": "Promedio de evaluaciones (%)"
+    },
+    "highlights": {
+      "type": "string",
+      "description": "Logros destacados de la persona"
+    },
+    "rankings_json": {
+      "type": "string",
+      "description": "Ranking top de participantes en JSON"
+    }
+  },
+  "required": [
+    "month",
+    "person_email",
+    "person_name"
+  ]
+}
