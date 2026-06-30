@@ -14,8 +14,13 @@ import {
   TrendingUp,
   GraduationCap,
   RefreshCw,
+  UserPlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const MONTH_NAMES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -53,6 +58,48 @@ export default function PersonaDelMes() {
     queryKey: ['personOfMonth'],
     queryFn: () => base44.entities.PersonOfTheMonth.list('-month', 50),
   });
+
+  const { data: usersList = [] } = useQuery({
+    queryKey: ['users'],
+    queryFn: () => base44.entities.User.list(),
+  });
+
+  const [selectDialog, setSelectDialog] = useState(false);
+  const [selectedEmail, setSelectedEmail] = useState('');
+  const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const [highlights, setHighlights] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const handleManualSelect = async () => {
+    const selectedUser = usersList.find(u => u.email === selectedEmail);
+    if (!selectedUser) { toast.error('Selecciona una persona'); return; }
+    setSaving(true);
+    try {
+      const existing = winners.filter(w => w.month === selectedMonth);
+      for (const w of existing) {
+        await base44.entities.PersonOfTheMonth.delete(w.id);
+      }
+      await base44.entities.PersonOfTheMonth.create({
+        month: selectedMonth,
+        person_email: selectedUser.email,
+        person_name: selectedUser.full_name || selectedEmail,
+        department: selectedUser.department || '',
+        score: 0,
+        completed_trainings: 0,
+        evaluation_avg: 0,
+        highlights,
+      });
+      queryClient.invalidateQueries(['personOfMonth']);
+      toast.success('Persona del mes seleccionada');
+      setSelectDialog(false);
+      setSelectedEmail('');
+      setHighlights('');
+    } catch (err) {
+      toast.error('Error al guardar');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const currentWinner = winners.find((w) => w.month === currentMonth) || winners[0];
   const pastWinners = winners.filter((w) => w.month !== currentWinner?.month);
@@ -103,10 +150,16 @@ export default function PersonaDelMes() {
             </p>
           </div>
           {isAdmin && (
-            <Button onClick={handleCalculate} disabled={calculating} className="gap-2">
-              <RefreshCw className={`w-4 h-4 ${calculating ? 'animate-spin' : ''}`} />
-              {calculating ? 'Calculando...' : 'Calcular persona del mes'}
-            </Button>
+            <div className="flex gap-2 flex-wrap">
+              <Button onClick={() => { setSelectedMonth(currentMonth); setSelectDialog(true); }} className="gap-2">
+                <UserPlus className="w-4 h-4" />
+                Elegir persona del mes
+              </Button>
+              <Button onClick={handleCalculate} disabled={calculating} variant="outline" className="gap-2">
+                <RefreshCw className={`w-4 h-4 ${calculating ? 'animate-spin' : ''}`} />
+                {calculating ? 'Calculando...' : 'Calcular automáticamente'}
+              </Button>
+            </div>
           )}
         </div>
 
@@ -290,6 +343,49 @@ export default function PersonaDelMes() {
             )}
           </>
         )}
+
+        {/* Manual selection dialog */}
+        <Dialog open={selectDialog} onOpenChange={(open) => { setSelectDialog(open); if (!open) { setSelectedEmail(''); setHighlights(''); } }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Crown className="w-5 h-5 text-amber-500" />
+                Elegir Persona del Mes
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label>Mes</Label>
+                <Input type="month" value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)} className="mt-1" />
+              </div>
+              <div>
+                <Label>Persona</Label>
+                <Select value={selectedEmail} onValueChange={setSelectedEmail}>
+                  <SelectTrigger className="mt-1"><SelectValue placeholder="Selecciona una persona" /></SelectTrigger>
+                  <SelectContent>
+                    {usersList.map(u => (
+                      <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Logros destacados (opcional)</Label>
+                <Input value={highlights} onChange={e => setHighlights(e.target.value)} placeholder="Ej: Excelente desempeño y liderazgo" className="mt-1" />
+              </div>
+              <p className="text-xs text-slate-500 bg-slate-50 rounded p-3">
+                El puntaje y estadísticas se completarán automáticamente más adelante.
+              </p>
+              <div className="flex justify-end gap-3">
+                <Button variant="outline" onClick={() => setSelectDialog(false)}>Cancelar</Button>
+                <Button className="gap-2" onClick={handleManualSelect} disabled={saving}>
+                  <Crown className="w-4 h-4" />
+                  Confirmar persona del mes
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
