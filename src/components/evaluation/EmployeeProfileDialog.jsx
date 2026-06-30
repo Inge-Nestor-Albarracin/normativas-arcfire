@@ -128,7 +128,7 @@ export default function EmployeeProfileDialog({
                 {employeeEvaluations.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={5} className="text-center py-8 text-slate-500">
-                      No hay evaluaciones para este empleado
+                      No hay evaluaciones para esta persona
                     </TableCell>
                   </TableRow>
                 )}

@@ -204,7 +204,7 @@ export default function ManageUsers() {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900">Gestión de Empleados</h1>
+            <h1 className="text-3xl font-bold text-slate-900">Gestión de Personas</h1>
             <p className="text-slate-600 mt-1">Administrar usuarios y asignar departamentos</p>
           </div>
         </div>
@@ -214,7 +214,7 @@ export default function ManageUsers() {
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <UserPlus className="w-5 h-5 text-blue-600" />
-              Invitar nuevo empleado
+              Invitar nueva persona
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -233,7 +233,7 @@ export default function ManageUsers() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="user">Empleado</SelectItem>
+                  <SelectItem value="user">Persona</SelectItem>
                   <SelectItem value="admin">Administrador</SelectItem>
                 </SelectContent>
               </Select>
@@ -266,7 +266,7 @@ export default function ManageUsers() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-slate-50">
-                  <TableHead>Empleado</TableHead>
+                  <TableHead>Persona</TableHead>
                   <TableHead>Departamento</TableHead>
                   <TableHead>Cargo</TableHead>
                   <TableHead>Jefe Directo</TableHead>
@@ -362,7 +362,7 @@ export default function ManageUsers() {
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Editar información del empleado</DialogTitle>
+              <DialogTitle>Editar información de la persona</DialogTitle>
             </DialogHeader>
             {editingUser && (
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -372,7 +372,7 @@ export default function ManageUsers() {
                 </div>
 
                 <div>
-                  <Label>Tipo de empleado</Label>
+                  <Label>Tipo de persona</Label>
                   <Select
                     value={formData.department}
                     onValueChange={(value) => setFormData({ ...formData, department: value })}

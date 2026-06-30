@@ -74,7 +74,7 @@ export default function PersonalDashboard() {
     mutationFn: (data) => base44.entities.BudgetAssignment.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries(['budget-assignments']);
-      toast.success('Presupuesto asignado. El empleado deberá firmarlo.');
+      toast.success('Presupuesto asignado. La persona deberá firmarlo.');
       setAssignDialog(null);
     }
   });
@@ -375,7 +375,7 @@ export default function PersonalDashboard() {
               <Input placeholder="Observaciones..." value={budgetNotes} onChange={e => setBudgetNotes(e.target.value)} className="mt-1" />
             </div>
             <p className="text-xs text-slate-500 bg-slate-50 rounded p-3">
-              Al guardar, se enviará al empleado para que lo <strong>firme</strong>. Después deberás <strong>autorizarlo</strong> para que quede vigente.
+              Al guardar, se enviará a la persona para que lo <strong>firme</strong>. Después deberás <strong>autorizarlo</strong> para que quede vigente.
             </p>
             <div className="flex justify-end gap-3">
               <Button variant="outline" onClick={() => setAssignDialog(null)}>Cancelar</Button>

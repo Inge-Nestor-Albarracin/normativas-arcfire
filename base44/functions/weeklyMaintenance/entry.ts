@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
       { name: 'Evaluation', label: 'Evaluaciones' },
       { name: 'Training', label: 'Capacitaciones' },
       { name: 'UserProgress', label: 'Progreso de usuarios' },
-      { name: 'EmployeeProfile', label: 'Perfiles de empleados' },
+      { name: 'EmployeeProfile', label: 'Perfiles de personas' },
       { name: 'BudgetAssignment', label: 'Asignaciones de presupuesto' },
       { name: 'TimeDebt', label: 'Registro de tiempo' },
       { name: 'Notification', label: 'Notificaciones' },

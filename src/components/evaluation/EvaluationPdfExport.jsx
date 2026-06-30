@@ -314,7 +314,7 @@ export async function generateEvaluationPDF(evaluation) {
   doc.text('Compromisos por parte del colaborador', marginX + 2, y + 4);
   y += 6;
 
-  // Comentarios empleado
+  // Comentarios persona
   if (evaluation.self_evaluation_notes) {
     drawCell(doc, marginX, y, contentW, 6, 'Comentarios del colaborador:', { bold: true, fontSize: 7, bgColor: COLOR_ROW_ALT });
     y += 6;
@@ -364,6 +364,6 @@ export async function generateEvaluationPDF(evaluation) {
   doc.text(evaluation.manager_name || '', marginX + halfW + 10 + halfW / 2, y + 28, { align: 'center' });
 
   // Nombre del archivo
-  const fileName = `Evaluacion_${(evaluation.employee_name || 'empleado').replace(/\s+/g, '_')}_${evaluation.month || ''}.pdf`;
+  const fileName = `Evaluacion_${(evaluation.employee_name || 'persona').replace(/\s+/g, '_')}_${evaluation.month || ''}.pdf`;
   doc.save(fileName);
 }

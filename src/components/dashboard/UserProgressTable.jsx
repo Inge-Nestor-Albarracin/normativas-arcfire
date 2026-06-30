@@ -52,7 +52,7 @@ export default function UserProgressTable({
       <Table>
         <TableHeader>
           <TableRow className="bg-slate-50">
-            <TableHead className="font-semibold">Empleado</TableHead>
+            <TableHead className="font-semibold">Persona</TableHead>
             <TableHead className="font-semibold">Departamento</TableHead>
             <TableHead className="font-semibold">Progreso</TableHead>
             <TableHead className="font-semibold text-center">Completados</TableHead>

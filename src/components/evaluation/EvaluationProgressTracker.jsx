@@ -7,7 +7,7 @@ export default function EvaluationProgressTracker({ status }) {
     {
       id: 1,
       label: 'Autoevaluación',
-      sublabel: 'Por el empleado',
+      sublabel: 'Por la persona',
       completed: status === 'autoevaluada' || status === 'verificada'
     },
     {

@@ -4,7 +4,7 @@
   "properties": {
     "user_email": {
       "type": "string",
-      "description": "Email del empleado"
+      "description": "Email de la persona"
     },
     "vacation_days": {
       "type": "number",

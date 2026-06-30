@@ -70,7 +70,7 @@ export default function Evaluation() {
         status: 'verificada'
       });
       const evalData = teamEvaluations.find(e => e.id === evaluationId);
-      // Notificar al empleado que su evaluación fue completada
+      // Notificar a la persona que su evaluación fue completada
       if (evalData?.employee_email) {
         await base44.integrations.Core.SendEmail({
           to: evalData.employee_email,
@@ -106,7 +106,7 @@ export default function Evaluation() {
           </p>
         </div>
 
-        {/* Vista Empleado */}
+        {/* Vista Persona */}
         {isEmployee && (
           <div className="grid gap-4">
             {myEvaluations.map((evaluation) => {
@@ -177,7 +177,7 @@ export default function Evaluation() {
               <Table>
                 <TableHeader>
                   <TableRow className="bg-slate-50">
-                    <TableHead>Empleado</TableHead>
+                    <TableHead>Persona</TableHead>
                     <TableHead>Mes</TableHead>
                     <TableHead>Estado</TableHead>
                     <TableHead>Autoevaluación</TableHead>

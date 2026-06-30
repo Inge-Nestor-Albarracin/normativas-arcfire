@@ -10,11 +10,11 @@
         "jefe_directo",
         "contable"
       ],
-      "description": "Tipo de empleado"
+      "description": "Tipo de persona"
     },
     "position": {
       "type": "string",
-      "description": "Cargo del empleado"
+      "description": "Cargo de la persona"
     },
     "hire_date": {
       "type": "string",

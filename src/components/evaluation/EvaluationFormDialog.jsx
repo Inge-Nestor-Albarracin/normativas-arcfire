@@ -210,7 +210,7 @@ export default function EvaluationFormDialog({ open, onClose, evaluation, isMana
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={isManager
-                ? 'Retroalimentación sobre el desempeño del empleado...'
+                ? 'Retroalimentación sobre el desempeño de la persona...'
                 : 'Comentarios sobre tu desempeño, logros y áreas de mejora...'}
               rows={4}
               className="mt-1"

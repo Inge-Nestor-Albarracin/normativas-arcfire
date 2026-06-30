@@ -153,7 +153,7 @@ export default function Dashboard() {
     ? { label: 'Administrador', variant: 'bg-purple-100 text-purple-700', icon: Shield }
     : isManager
       ? { label: 'Jefe directo', variant: 'bg-indigo-100 text-indigo-700', icon: Users }
-      : { label: 'Empleado', variant: 'bg-blue-100 text-blue-700', icon: UserCircle };
+      : { label: 'Persona', variant: 'bg-blue-100 text-blue-700', icon: UserCircle };
 
   const RoleIcon = roleBadge.icon;
 
@@ -187,7 +187,7 @@ export default function Dashboard() {
         {isAdmin && (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-              <StatsCard title="Empleados" value={totalUsers} icon={Users} color="blue" />
+              <StatsCard title="Personas" value={totalUsers} icon={Users} color="blue" />
               <StatsCard title="Capacitaciones" value={totalTrainings} icon={GraduationCap} color="purple" />
               <StatsCard title="Cumplimiento" value={`${globalCompletionRate}%`} icon={TrendingUp} color="emerald" />
               <StatsCard title="Solicitudes pendientes" value={pendingRequestsAdmin} icon={FileText} color="amber" />
@@ -197,7 +197,7 @@ export default function Dashboard() {
               <QuickAccessCard title="Panel RRHH" description="Seguimiento de capacitaciones" icon={TrendingUp} page="AdminDashboard" color="blue" />
               <QuickAccessCard title="Evaluaciones" description={`${pendingEvalsAdmin} pendientes de revisar`} icon={FileText} page="AdminEvaluations" color="amber" badge={pendingEvalsAdmin || null} />
               <QuickAccessCard title="Capacitaciones" description="Gestionar contenido" icon={Video} page="ManageTrainings" color="purple" />
-              <QuickAccessCard title="Empleados" description="Gestión de usuarios" icon={Users} page="ManageUsers" color="emerald" />
+              <QuickAccessCard title="Personas" description="Gestión de usuarios" icon={Users} page="ManageUsers" color="emerald" />
               <QuickAccessCard title="Facturas" description="Procesar facturas" icon={Receipt} page="Facturas" color="rose" />
               <QuickAccessCard title="Documentos" description="Biblioteca SIG" icon={FolderOpen} page="Documents" color="indigo" />
               <QuickAccessCard title="Solicitudes" description={`${pendingRequestsAdmin} por aprobar`} icon={FileText} page="Requests" color="slate" badge={pendingRequestsAdmin || null} />

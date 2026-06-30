@@ -128,7 +128,7 @@ export default function Requests() {
         <Table>
           <TableHeader>
             <TableRow className="bg-slate-50">
-              {isRRHH && <TableHead>Empleado</TableHead>}
+              {isRRHH && <TableHead>Persona</TableHead>}
               <TableHead>Tipo</TableHead>
               <TableHead>Asunto</TableHead>
               <TableHead>Fechas</TableHead>
@@ -199,7 +199,7 @@ export default function Requests() {
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900">{isRRHH ? 'Solicitudes de Empleados' : 'Mis Solicitudes'}</h1>
+            <h1 className="text-3xl font-bold text-slate-900">{isRRHH ? 'Solicitudes del Equipo' : 'Mis Solicitudes'}</h1>
             <p className="text-slate-600 mt-1">{isRRHH ? 'Gestiona las solicitudes del personal' : 'Envía solicitudes de días libres, permisos y más'}</p>
           </div>
           {!isRRHH && (
@@ -301,7 +301,7 @@ export default function Requests() {
               {responseDialog && (
                 <div className="space-y-4 px-6 py-6 overflow-y-auto">
                   <div className="grid grid-cols-2 gap-4 p-4 bg-slate-50 rounded-lg">
-                    <div><p className="text-sm text-slate-600">Empleado</p><p className="font-medium">{responseDialog.employee_name}</p></div>
+                    <div><p className="text-sm text-slate-600">Solicitante</p><p className="font-medium">{responseDialog.employee_name}</p></div>
                     <div><p className="text-sm text-slate-600">Tipo</p><p className="font-medium">{requestTypes.find(t => t.value === responseDialog.request_type)?.label}</p></div>
                     <div><p className="text-sm text-slate-600">Estado</p><Badge className={cn("border mt-1", statusColors[responseDialog.status])}>{statusLabels[responseDialog.status]}</Badge></div>
                     <div><p className="text-sm text-slate-600">Fecha solicitud</p><p className="font-medium">{new Date(responseDialog.created_date).toLocaleDateString('es-ES')}</p></div>

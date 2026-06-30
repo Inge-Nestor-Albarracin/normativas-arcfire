@@ -184,10 +184,10 @@ ARCFIRE - Recursos Humanos
         {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           <StatsCard
-            title="Empleados"
-            value={totalUsers}
-            icon={Users}
-            color="blue"
+          title="Personas"
+          value={totalUsers}
+          icon={Users}
+          color="blue"
           />
           <StatsCard
             title="Capacitaciones"
@@ -198,7 +198,7 @@ ARCFIRE - Recursos Humanos
           <StatsCard
             title="Cumplimiento total"
             value={usersWithFullCompletion}
-            subtitle={`de ${totalUsers} empleados`}
+            subtitle={`de ${totalUsers} personas`}
             icon={CheckCircle2}
             color="emerald"
           />
@@ -215,7 +215,7 @@ ARCFIRE - Recursos Humanos
           <TabsList className="bg-white border border-slate-200 p-1 rounded-xl">
             <TabsTrigger value="users" className="rounded-lg">
               <Users className="w-4 h-4 mr-2" />
-              Seguimiento por empleado
+              Seguimiento por persona
             </TabsTrigger>
             <TabsTrigger value="trainings" className="rounded-lg">
               <GraduationCap className="w-4 h-4 mr-2" />
@@ -305,7 +305,7 @@ ARCFIRE - Recursos Humanos
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
-                      <p className="text-sm text-emerald-600 font-medium">Empleados al día</p>
+                      <p className="text-sm text-emerald-600 font-medium">Personas al día</p>
                       <p className="text-3xl font-bold text-emerald-700">{usersWithFullCompletion}</p>
                       <p className="text-sm text-emerald-600">{totalUsers > 0 ? Math.round((usersWithFullCompletion/totalUsers)*100) : 0}% del total</p>
                     </div>

@@ -83,7 +83,7 @@ export default function AdminEvaluations() {
   const uploadEvaluationMutation = useMutation({
     mutationFn: async (data) => {
       const employee = employees.find(e => e.email === data.employee_email);
-      if (!employee) throw new Error('Empleado no encontrado');
+      if (!employee) throw new Error('Persona no encontrada');
       
       const managerEmail = data.manual_manager_email || employee.manager_email;
       const manager = employees.find(e => e.email === managerEmail);
@@ -169,7 +169,7 @@ export default function AdminEvaluations() {
     (e.department === 'administrativo' || e.department === 'operativo') && e.is_active !== false
   );
 
-  // Agrupar empleados únicos con evaluaciones
+  // Agrupar personas únicas con evaluaciones
   const employeesWithEvaluations = activeEmployees.map(emp => {
     const empEvals = evaluations.filter(e => e.employee_email === emp.email);
     const latestEval = empEvals.sort((a, b) => b.month.localeCompare(a.month))[0];
@@ -211,7 +211,7 @@ export default function AdminEvaluations() {
         <div className="flex flex-wrap gap-3 justify-between items-start mb-8">
           <div>
             <h1 className="text-3xl font-bold text-slate-900">Gestión de Evaluaciones</h1>
-            <p className="text-slate-600 mt-1">Subir evaluaciones mensuales para empleados</p>
+            <p className="text-slate-600 mt-1">Subir evaluaciones mensuales para el equipo</p>
           </div>
           <Button onClick={() => setIsDialogOpen(true)} className="bg-red-600 hover:bg-red-700">
             <Upload className="w-4 h-4 mr-2" />
@@ -252,7 +252,7 @@ export default function AdminEvaluations() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-slate-50">
-                  <TableHead>Empleado</TableHead>
+                  <TableHead>Persona</TableHead>
                   <TableHead>Evaluaciones</TableHead>
                   <TableHead>Última</TableHead>
                   <TableHead>Estado</TableHead>
@@ -319,7 +319,7 @@ export default function AdminEvaluations() {
                 {employeesWithEvaluations.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={5} className="text-center py-12 text-slate-500">
-                      No hay empleados con evaluaciones
+                      No hay personas con evaluaciones
                     </TableCell>
                   </TableRow>
                 )}
@@ -346,14 +346,14 @@ export default function AdminEvaluations() {
               </div>
 
               <div>
-                <Label>Empleado</Label>
+                <Label>Persona</Label>
                 <Select
                   value={formData.employee_email}
                   onValueChange={(value) => setFormData({ ...formData, employee_email: value })}
                   required
                 >
                   <SelectTrigger className="mt-1">
-                    <SelectValue placeholder="Seleccionar empleado" />
+                    <SelectValue placeholder="Seleccionar persona" />
                   </SelectTrigger>
                   <SelectContent>
                     {activeEmployees.map((emp) => (
@@ -398,7 +398,7 @@ export default function AdminEvaluations() {
           </DialogContent>
         </Dialog>
 
-        {/* Dialog de perfil de empleado */}
+        {/* Dialog de perfil de persona */}
         <EmployeeProfileDialog
           isOpen={isProfileDialogOpen}
           onClose={() => setIsProfileDialogOpen(false)}
@@ -415,7 +415,7 @@ export default function AdminEvaluations() {
             </DialogHeader>
             <form onSubmit={handleUpdateManager} className="space-y-4">
               <div>
-                <Label>Empleado</Label>
+                <Label>Persona</Label>
                 <Input value={editingEvaluation?.employee_name || ''} disabled className="mt-1" />
               </div>
 

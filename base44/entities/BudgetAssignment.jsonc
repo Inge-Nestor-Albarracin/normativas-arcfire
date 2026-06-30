@@ -4,11 +4,11 @@
   "properties": {
     "user_email": {
       "type": "string",
-      "description": "Email del empleado"
+      "description": "Email de la persona"
     },
     "user_name": {
       "type": "string",
-      "description": "Nombre del empleado"
+      "description": "Nombre de la persona"
     },
     "amount": {
       "type": "number",

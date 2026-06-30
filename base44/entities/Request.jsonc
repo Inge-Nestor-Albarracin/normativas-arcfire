@@ -4,11 +4,11 @@
   "properties": {
     "employee_email": {
       "type": "string",
-      "description": "Email del empleado que solicita"
+      "description": "Email de la persona que solicita"
     },
     "employee_name": {
       "type": "string",
-      "description": "Nombre del empleado"
+      "description": "Nombre de la persona"
     },
     "request_type": {
       "type": "string",

@@ -551,7 +551,7 @@ export default function EmployeeProfile() {
             <div>
               <Label>Presupuesto mensual (COP)</Label>
               <Input type="number" min="0" value={monthlyBudget} onChange={(e) => setMonthlyBudget(e.target.value)} placeholder="Ej: 500000" />
-              <p className="text-xs text-slate-400 mt-1">Presupuesto asignado para caja menor este empleado</p>
+              <p className="text-xs text-slate-400 mt-1">Presupuesto asignado para caja menor de esta persona</p>
             </div>
             <div className="flex justify-end gap-3">
               <Button variant="outline" onClick={() => setIsBudgetDialogOpen(false)}>Cancelar</Button>
