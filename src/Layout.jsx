@@ -101,10 +101,10 @@ export default function Layout({ children, currentPageName }) {
             >
               <div
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer",
+                  "flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-colors cursor-pointer",
                   isActive
-                    ? "bg-red-50 text-red-700"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    ? "bg-red-50 text-red-600"
+                    : "text-slate-500 hover:bg-black/5 hover:text-slate-900"
                 )}
               >
                 <Icon className="w-4 h-4 flex-shrink-0" />
@@ -146,9 +146,9 @@ export default function Layout({ children, currentPageName }) {
   );
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
+    <div className="flex h-screen bg-[#F2F2F7] overflow-hidden">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-56 flex-col bg-white border-r border-slate-200 flex-shrink-0">
+      <aside className="hidden md:flex w-56 flex-col bg-white/80 backdrop-blur-xl border-r border-black/5 flex-shrink-0">
         <SidebarContent />
       </aside>
 
@@ -156,7 +156,7 @@ export default function Layout({ children, currentPageName }) {
       {isSidebarOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setIsSidebarOpen(false)} />
-          <aside className="absolute left-0 top-0 h-full w-64 bg-white shadow-xl flex flex-col">
+          <aside className="absolute left-0 top-0 h-full w-64 bg-white/95 backdrop-blur-xl shadow-2xl flex flex-col">
             <div className="flex items-center justify-between p-4 border-b border-slate-200">
               <span className="font-semibold text-slate-700">Menú</span>
               <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(false)}>
@@ -171,7 +171,7 @@ export default function Layout({ children, currentPageName }) {
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Mobile top bar — fixed to stay above all scrolling content (Safari/iOS fix) */}
-        <header className="md:hidden fixed top-0 left-0 right-0 z-[9999] flex items-center justify-between px-4 h-14 bg-white border-b border-slate-200">
+        <header className="md:hidden fixed top-0 left-0 right-0 z-[9999] flex items-center justify-between px-4 h-14 bg-white/80 backdrop-blur-xl border-b border-black/5">
           <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(true)}>
             <Menu className="w-5 h-5" />
           </Button>

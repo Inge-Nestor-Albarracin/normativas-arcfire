@@ -87,16 +87,16 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+    <div className="min-h-screen bg-[#F2F2F7]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-slate-900">
+              <h1 className="text-[34px] font-bold text-slate-900 tracking-tight">
                 ¡Hola, {user.full_name?.split(' ')[0]}! 👋
               </h1>
-              <p className="text-slate-500 mt-1">
+              <p className="text-slate-500 mt-1 text-[15px]">
                 Continúa con tu programa de capacitación
               </p>
             </div>
@@ -110,7 +110,7 @@ export default function Home() {
         </div>
 
         {/* Progress Overview */}
-        <Card className="mb-8 border-0 shadow-lg bg-gradient-to-r from-red-600 to-red-700 text-white overflow-hidden">
+        <Card className="mb-8 border-0 shadow-sm bg-gradient-to-r from-red-600 to-red-700 text-white overflow-hidden rounded-2xl">
           <CardContent className="p-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="flex-1">
