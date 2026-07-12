@@ -170,8 +170,8 @@ export default function Layout({ children, currentPageName }) {
 
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Mobile top bar */}
-        <header className="md:hidden flex items-center justify-between px-4 h-14 bg-white border-b border-slate-200 flex-shrink-0">
+        {/* Mobile top bar — fixed to stay above all scrolling content (Safari/iOS fix) */}
+        <header className="md:hidden fixed top-0 left-0 right-0 z-[9999] flex items-center justify-between px-4 h-14 bg-white border-b border-slate-200">
           <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(true)}>
             <Menu className="w-5 h-5" />
           </Button>
@@ -180,8 +180,10 @@ export default function Layout({ children, currentPageName }) {
             alt="ARCFIRE Logo"
             className="h-9 w-auto object-contain"
           />
-          <div className="w-9" />
+          <div className="w-9 pointer-events-none" />
         </header>
+        {/* Spacer to offset content below the fixed header */}
+        <div className="md:hidden h-14 pointer-events-none flex-shrink-0" />
 
         {/* Page content */}
         <main className="flex-1 overflow-y-auto">
