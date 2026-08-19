@@ -19,6 +19,7 @@ import { createPageUrl } from '@/utils';
 import VideoPlayer from '@/components/training/VideoPlayer';
 import ChecklistItem from '@/components/training/ChecklistItem';
 import { cn } from "@/lib/utils";
+import { toast } from 'sonner';
 
 const categoryLabels = {
   induccion: 'Inducción',
@@ -82,6 +83,10 @@ export default function TrainingDetail() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['progress']);
+    },
+    onError: (error) => {
+      toast.error('Error al guardar el progreso. Intenta de nuevo.');
+      console.error('Progress mutation error:', error);
     }
   });
 
@@ -255,16 +260,15 @@ export default function TrainingDetail() {
                       </div>
                     ) : !formSubmitted ? (
                       <>
-                        <Button asChild className="w-full bg-red-600 hover:bg-red-700">
-                          <a
-                            href={training.form_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            <ExternalLink className="w-4 h-4 mr-2" />
-                            Ir a la encuesta
-                          </a>
-                        </Button>
+                        <a
+                          href={training.form_url?.startsWith('http') ? training.form_url : `https://${training.form_url}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-2 w-full h-9 px-4 py-2 rounded-[10px] text-sm font-semibold bg-red-600 text-white hover:bg-red-700 transition-all active:scale-[0.97] shadow"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                          Ir a la encuesta
+                        </a>
                         <Button
                           variant="outline"
                           className="w-full"
