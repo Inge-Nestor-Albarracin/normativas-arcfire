@@ -255,17 +255,16 @@ export default function TrainingDetail() {
                       </div>
                     ) : !formSubmitted ? (
                       <>
-                        <a
-                          href={training.form_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block"
-                        >
-                          <Button className="w-full bg-red-600 hover:bg-red-700">
+                        <Button asChild className="w-full bg-red-600 hover:bg-red-700">
+                          <a
+                            href={training.form_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
                             <ExternalLink className="w-4 h-4 mr-2" />
                             Ir a la encuesta
-                          </Button>
-                        </a>
+                          </a>
+                        </Button>
                         <Button
                           variant="outline"
                           className="w-full"
