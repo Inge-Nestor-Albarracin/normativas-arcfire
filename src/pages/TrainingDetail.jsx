@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,7 @@ export default function TrainingDetail() {
   
   const [user, setUser] = useState(null);
   const [showFormModal, setShowFormModal] = useState(false);
+  const lastSaveTimeRef = useRef(0);
 
   useEffect(() => {
     const loadUser = async () => {
@@ -69,17 +70,21 @@ export default function TrainingDetail() {
 
   const updateProgressMutation = useMutation({
     mutationFn: async (data) => {
-      if (progressData?.id) {
-        return base44.entities.UserProgress.update(progressData.id, data);
-      } else {
-        return base44.entities.UserProgress.create({
-          user_email: user.email,
-          user_name: user.full_name,
-          training_id: trainingId,
-          training_title: training?.title,
-          ...data
-        });
+      // Always look up the existing record to prevent duplicates
+      const existing = await base44.entities.UserProgress.filter({
+        user_email: user.email,
+        training_id: trainingId
+      });
+      if (existing.length > 0) {
+        return base44.entities.UserProgress.update(existing[0].id, data);
       }
+      return base44.entities.UserProgress.create({
+        user_email: user.email,
+        user_name: user.full_name,
+        training_id: trainingId,
+        training_title: training?.title,
+        ...data
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['progress']);
@@ -91,10 +96,21 @@ export default function TrainingDetail() {
   });
 
   const handleVideoProgress = useCallback((percentage) => {
-    updateProgressMutation.mutate({
+    // Debounce: save at most every 5 seconds (except at completion)
+    const now = Date.now();
+    if (percentage < 90 && now - lastSaveTimeRef.current < 5000) return;
+    lastSaveTimeRef.current = now;
+
+    const updateData = {
       video_progress: percentage,
       last_watched: new Date().toISOString()
-    });
+    };
+    // Auto-complete at 90%
+    if (percentage >= 90) {
+      updateData.video_completed = true;
+      updateData.video_completed_date = new Date().toISOString();
+    }
+    updateProgressMutation.mutate(updateData);
   }, [updateProgressMutation]);
 
   const handleVideoComplete = useCallback(() => {

@@ -21,6 +21,11 @@ export default function VideoPlayer({
   const [showControls, setShowControls] = useState(true);
   const [completed, setCompleted] = useState(isCompleted);
 
+  // Sync completed state when the prop changes (e.g., after data loads)
+  useEffect(() => {
+    setCompleted(isCompleted);
+  }, [isCompleted]);
+
   // Detectar tipo de video
   const getVideoType = (url) => {
     if (url?.includes('youtube.com') || url?.includes('youtu.be')) return 'youtube';
