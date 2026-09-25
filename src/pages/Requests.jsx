@@ -94,7 +94,7 @@ export default function Requests() {
     if (!file) return;
     setUploadingFile(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
       setFormData(prev => ({ ...prev, attachment_url: file_url }));
       toast.success('Archivo adjuntado');
     } catch { toast.error('Error al subir archivo'); }

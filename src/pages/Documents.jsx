@@ -277,7 +277,7 @@ export default function Documents() {
 
     setIsUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
       setFormData({ ...formData, file_url });
       toast.success('Archivo subido exitosamente');
     } catch (error) {

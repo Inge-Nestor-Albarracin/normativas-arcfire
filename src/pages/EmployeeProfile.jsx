@@ -127,7 +127,7 @@ export default function EmployeeProfile() {
     const file = e.target.files[0];
     if (!file) return;
     setUploadingPdf(true);
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
     await updateProfileMutation.mutateAsync({ job_description_url: file_url, job_description_name: file.name });
     setUploadingPdf(false);
   };

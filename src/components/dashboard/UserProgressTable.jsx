@@ -17,7 +17,9 @@ export default function UserProgressTable({
   users, 
   trainings, 
   progressData,
-  onSendReminder 
+  onSendReminder,
+  isLoading,
+  isError
 }) {
   const getUserStats = (userEmail) => {
     const userProgress = progressData.filter(p => p.user_email === userEmail);
@@ -62,7 +64,37 @@ export default function UserProgressTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {users.map((user) => {
+          {isLoading && (
+            <TableRow>
+              <TableCell colSpan={7} className="text-center py-12 text-slate-400">
+                <div className="flex flex-col items-center gap-2">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-slate-300" />
+                  <span className="text-sm">Cargando personas...</span>
+                </div>
+              </TableCell>
+            </TableRow>
+          )}
+          {isError && !isLoading && (
+            <TableRow>
+              <TableCell colSpan={7} className="text-center py-12">
+                <div className="flex flex-col items-center gap-2 text-red-500">
+                  <AlertCircle className="w-8 h-8" />
+                  <span className="text-sm">Error al cargar las personas. Intenta recargar la página.</span>
+                </div>
+              </TableCell>
+            </TableRow>
+          )}
+          {!isLoading && !isError && users.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={7} className="text-center py-12 text-slate-400">
+                <div className="flex flex-col items-center gap-2">
+                  <User className="w-8 h-8 text-slate-300" />
+                  <span className="text-sm">No se encontraron personas.</span>
+                </div>
+              </TableCell>
+            </TableRow>
+          )}
+          {!isLoading && !isError && users.map((user) => {
             const stats = getUserStats(user.email);
             
             return (

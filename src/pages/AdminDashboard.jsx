@@ -42,19 +42,22 @@ export default function AdminDashboard() {
     loadUser();
   }, []);
 
-  const { data: users = [] } = useQuery({
+  const { data: users = [], isLoading: usersLoading, isError: usersError } = useQuery({
     queryKey: ['users'],
-    queryFn: () => base44.entities.User.list()
+    queryFn: () => base44.entities.User.list(),
+    enabled: !!user,
   });
 
   const { data: trainings = [] } = useQuery({
     queryKey: ['trainings'],
-    queryFn: () => base44.entities.Training.filter({ is_active: true })
+    queryFn: () => base44.entities.Training.filter({ is_active: true }),
+    enabled: !!user,
   });
 
   const { data: progressData = [] } = useQuery({
     queryKey: ['allProgress'],
-    queryFn: () => base44.entities.UserProgress.list()
+    queryFn: () => base44.entities.UserProgress.list(),
+    enabled: !!user,
   });
 
   const sendReminderMutation = useMutation({
@@ -147,7 +150,11 @@ ARCFIRE - Recursos Humanos
   };
 
   if (!user) {
-    return null;
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-800"></div>
+      </div>
+    );
   }
 
   if (user.role !== 'admin') {
@@ -261,6 +268,8 @@ ARCFIRE - Recursos Humanos
               trainings={trainings}
               progressData={progressData}
               onSendReminder={(user) => sendReminderMutation.mutate(user)}
+              isLoading={usersLoading}
+              isError={usersError}
             />
           </TabsContent>
 
