@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/lib/AuthContext';
+import useManagedPeople from '@/components/users/useManagedPeople';
+import PeopleTableStatus from '@/components/users/PeopleTableStatus';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -54,7 +57,7 @@ import {
 import { toast } from 'sonner';
 
 export default function ManageUsers() {
-  const [user, setUser] = useState(null);
+  const { user, isLoadingAuth } = useAuth();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -71,12 +74,6 @@ export default function ManageUsers() {
   });
 
   useEffect(() => {
-    const loadUser = async () => {
-      const currentUser = await base44.auth.me();
-      setUser(currentUser);
-    };
-    loadUser();
-    
     // Auto-invite RRHH user
     const inviteRRHH = async () => {
       try {
@@ -88,15 +85,12 @@ export default function ManageUsers() {
     inviteRRHH();
   }, []);
 
-  const { data: users = [], isLoading } = useQuery({
-    queryKey: ['users'],
-    queryFn: () => base44.entities.User.list('-created_date')
-  });
+  const { data: users = [], isLoading, isError, error, refetch, isFetching } = useManagedPeople(user);
 
   const updateUserMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.User.update(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries(['users']);
+      queryClient.invalidateQueries({ queryKey: ['users'] });
       toast.success('Usuario actualizado');
       setIsDialogOpen(false);
       setEditingUser(null);
@@ -111,7 +105,7 @@ export default function ManageUsers() {
       toast.success('Invitación enviada exitosamente');
       setInviteEmail('');
       setInviteRole('user');
-      queryClient.invalidateQueries(['users']);
+      queryClient.invalidateQueries({ queryKey: ['users'] });
     },
     onError: (error) => {
       toast.error('Error al enviar invitación');
@@ -153,7 +147,7 @@ export default function ManageUsers() {
   const deleteUserMutation = useMutation({
     mutationFn: (id) => base44.entities.User.delete(id),
     onSuccess: () => {
-      queryClient.invalidateQueries(['users']);
+      queryClient.invalidateQueries({ queryKey: ['users'] });
       toast.success('Usuario eliminado');
       setUserToDelete(null);
     },
@@ -173,15 +167,16 @@ export default function ManageUsers() {
     }
   };
 
-  const filteredUsers = users.filter(u => 
-    u.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    u.email?.toLowerCase().includes(searchTerm.toLowerCase())
+  const search = searchTerm.trim().toLowerCase();
+  const filteredUsers = users.filter(u => !search ||
+    u.full_name?.toLowerCase().includes(search) ||
+    u.email?.toLowerCase().includes(search)
   );
 
   const managers = users.filter(u => u.department === 'jefe_directo');
 
-  if (!user) {
-    return null;
+  if (isLoadingAuth || !user) {
+    return <div className="py-12 text-center text-muted-foreground" role="status">Cargando personas...</div>;
   }
 
   if (user.role !== 'admin') {
@@ -275,7 +270,7 @@ export default function ManageUsers() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredUsers.map((u) => (
+                {!isLoading && !isError && filteredUsers.map((u) => (
                   <TableRow key={u.id} className="hover:bg-slate-50/50">
                     <TableCell>
                       <div className="flex items-center gap-3">
@@ -346,13 +341,14 @@ export default function ManageUsers() {
                     </TableCell>
                   </TableRow>
                 ))}
-                {filteredUsers.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center py-12 text-slate-500">
-                      No se encontraron usuarios.
-                    </TableCell>
-                  </TableRow>
-                )}
+                <PeopleTableStatus
+                  loading={isLoading}
+                  error={error}
+                  count={filteredUsers.length}
+                  searchTerm={searchTerm}
+                  onRetry={() => refetch()}
+                  retrying={isFetching}
+                />
               </TableBody>
             </Table>
           </CardContent>
