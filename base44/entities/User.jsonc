@@ -41,12 +41,5 @@
       "description": "\u00daltima notificaci\u00f3n enviada"
     }
   },
-  "required": [
-    "department",
-    "position",
-    "hire_date",
-    "manager_email",
-    "evaluation_day",
-    "last_reminder_sent"
-  ]
+  "required": []
 }
