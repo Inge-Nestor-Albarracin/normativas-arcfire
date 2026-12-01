@@ -4,11 +4,25 @@
   "properties": {
     "employee_email": {
       "type": "string",
-      "description": "Email de la persona a evaluar"
+      "description": "Email de la persona a evaluar",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "employee_name": {
       "type": "string",
-      "description": "Nombre de la persona"
+      "description": "Nombre de la persona",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "employee_department": {
       "type": "string",
@@ -16,66 +30,227 @@
         "administrativo",
         "operativo"
       ],
-      "description": "Departamento de la persona"
+      "description": "Departamento de la persona",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "manager_email": {
       "type": "string",
-      "description": "Email del jefe directo asignado"
+      "description": "Email del jefe directo asignado",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "manager_name": {
       "type": "string",
-      "description": "Nombre del jefe"
+      "description": "Nombre del jefe",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "month": {
       "type": "string",
-      "description": "Mes de evaluaci\u00f3n (YYYY-MM)"
+      "description": "Mes de evaluaci\u00f3n (YYYY-MM)",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "position": {
       "type": "string",
-      "description": "Cargo de la persona"
+      "description": "Cargo de la persona",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "initial_file_url": {
       "type": "string",
-      "description": "PDF inicial subido por RRHH"
+      "description": "PDF inicial subido por RRHH",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "initial_upload_date": {
       "type": "string",
       "format": "date-time",
-      "description": "Fecha de subida por RRHH"
+      "description": "Fecha de subida por RRHH",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "self_evaluation_scores": {
       "type": "string",
-      "description": "JSON con puntuaciones de autoevaluaci\u00f3n por \u00edtem"
+      "description": "JSON con puntuaciones de autoevaluaci\u00f3n por \u00edtem",
+      "rls": {
+        "write": {
+          "$or": [
+            {
+              "data.employee_email": "{{user.email}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "self_evaluation_notes": {
       "type": "string",
-      "description": "Comentarios de la persona"
+      "description": "Comentarios de la persona",
+      "rls": {
+        "write": {
+          "$or": [
+            {
+              "data.employee_email": "{{user.email}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "self_evaluation_date": {
       "type": "string",
       "format": "date-time",
-      "description": "Fecha de autoevaluaci\u00f3n"
+      "description": "Fecha de autoevaluaci\u00f3n",
+      "rls": {
+        "write": {
+          "$or": [
+            {
+              "data.employee_email": "{{user.email}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "manager_evaluation_scores": {
       "type": "string",
-      "description": "JSON con puntuaciones de evaluaci\u00f3n del jefe por \u00edtem"
+      "description": "JSON con puntuaciones de evaluaci\u00f3n del jefe por \u00edtem",
+      "rls": {
+        "write": {
+          "$or": [
+            {
+              "data.manager_email": "{{user.email}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "manager_feedback": {
       "type": "string",
-      "description": "Retroalimentaci\u00f3n del jefe"
+      "description": "Retroalimentaci\u00f3n del jefe",
+      "rls": {
+        "write": {
+          "$or": [
+            {
+              "data.manager_email": "{{user.email}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "manager_evaluation_date": {
       "type": "string",
       "format": "date-time",
-      "description": "Fecha de evaluaci\u00f3n del jefe"
+      "description": "Fecha de evaluaci\u00f3n del jefe",
+      "rls": {
+        "write": {
+          "$or": [
+            {
+              "data.manager_email": "{{user.email}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "self_score_pct": {
       "type": "number",
-      "description": "Porcentaje de autoevaluaci\u00f3n (0-100)"
+      "description": "Porcentaje de autoevaluaci\u00f3n (0-100)",
+      "rls": {
+        "write": {
+          "$or": [
+            {
+              "data.employee_email": "{{user.email}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "manager_score_pct": {
       "type": "number",
-      "description": "Porcentaje final evaluaci\u00f3n del jefe (0-100)"
+      "description": "Porcentaje final evaluaci\u00f3n del jefe (0-100)",
+      "rls": {
+        "write": {
+          "$or": [
+            {
+              "data.manager_email": "{{user.email}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "status": {
       "type": "string",
@@ -85,12 +260,71 @@
         "verificada"
       ],
       "default": "subida",
-      "description": "Estado: subida (RRHH) \u2192 autoevaluada (persona) \u2192 verificada (jefe)"
+      "description": "Estado: subida (RRHH) \u2192 autoevaluada (persona) \u2192 verificada (jefe)",
+      "rls": {
+        "write": {
+          "$or": [
+            {
+              "data.employee_email": "{{user.email}}"
+            },
+            {
+              "data.manager_email": "{{user.email}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     }
   },
   "required": [
     "employee_email",
     "month",
     "employee_department"
-  ]
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.employee_email": "{{user.email}}"
+        },
+        {
+          "data.manager_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.employee_email": "{{user.email}}"
+        },
+        {
+          "data.manager_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
 }

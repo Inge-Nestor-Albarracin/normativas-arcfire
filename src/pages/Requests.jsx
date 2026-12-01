@@ -15,6 +15,43 @@ import { FileText, Plus, Clock, CheckCircle2, XCircle, Calendar, User, MessageSq
 import { toast } from 'sonner';
 import { cn } from "@/lib/utils";
 
+const IMAGE_EXT = /\.(jpg|jpeg|png|gif|webp)$/i;
+
+// Muestra el adjunto de una solicitud. Los nuevos están en almacenamiento privado
+// (attachment_uri) y se abren con un enlace firmado que caduca; los antiguos
+// (attachment_url) siguen siendo públicos hasta que se migren.
+function RequestAttachment({ uri, legacyUrl }) {
+  const { data: signedUrl, isLoading, isError } = useQuery({
+    queryKey: ['request-attachment', uri],
+    queryFn: async () => {
+      const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: uri, expires_in: 600 });
+      return signed_url;
+    },
+    enabled: !!uri,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  if (uri && isLoading) return <p className="text-sm text-slate-500">Cargando adjunto...</p>;
+  if (uri && isError) return <p className="text-sm text-red-600">No se pudo cargar el adjunto.</p>;
+
+  const href = uri ? signedUrl : legacyUrl;
+  if (!href) return null;
+  const isImage = IMAGE_EXT.test(uri || legacyUrl || '');
+
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="block">
+      {isImage ? (
+        <img src={href} alt="Adjunto" className="max-w-full h-auto rounded-lg border border-gray-200 max-h-96 object-contain" />
+      ) : (
+        <div className="flex items-center gap-3 p-4 border border-gray-200 rounded-lg hover:bg-gray-50">
+          <FileText className="w-6 h-6 text-red-600" />
+          <span className="text-sm text-blue-600 hover:underline">Ver documento</span>
+        </div>
+      )}
+    </a>
+  );
+}
+
 const requestTypes = [
   { value: 'dia_libre', label: 'Día libre / Vacaciones' },
   { value: 'horas_extra', label: 'Horas extra' },
@@ -31,7 +68,7 @@ const statusColors = {
 };
 const statusLabels = { pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada' };
 
-const emptyForm = { request_type: 'dia_libre', subject: '', description: '', start_date: '', end_date: '', attachment_url: '' };
+const emptyForm = { request_type: 'dia_libre', subject: '', description: '', start_date: '', end_date: '', attachment_url: '', attachment_uri: '' };
 
 export default function Requests() {
   const [user, setUser] = useState(null);
@@ -56,7 +93,8 @@ export default function Requests() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (data) => base44.entities.Request.create({ ...data, employee_email: user.email, employee_name: user.full_name, status: 'pendiente' }),
+    // El estado lo fija el esquema ("pendiente"); solo RRHH puede cambiarlo.
+    mutationFn: (data) => base44.entities.Request.create({ ...data, employee_email: user.email, employee_name: user.full_name, manager_email: user.manager_email || undefined }),
     onSuccess: () => { queryClient.invalidateQueries(['requests']); toast.success('Solicitud enviada'); setIsDialogOpen(false); setFormData(emptyForm); }
   });
 
@@ -94,8 +132,9 @@ export default function Requests() {
     if (!file) return;
     setUploadingFile(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
-      setFormData(prev => ({ ...prev, attachment_url: file_url }));
+      // Los adjuntos (p. ej. incapacidades médicas) van a almacenamiento privado.
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      setFormData(prev => ({ ...prev, attachment_uri: file_uri, attachment_url: '' }));
       toast.success('Archivo adjuntado');
     } catch { toast.error('Error al subir archivo'); }
     finally { setUploadingFile(false); }
@@ -112,7 +151,7 @@ export default function Requests() {
 
   const openEdit = (req) => {
     setEditingRequest(req);
-    setFormData({ request_type: req.request_type, subject: req.subject, description: req.description, start_date: req.start_date || '', end_date: req.end_date || '', attachment_url: req.attachment_url || '' });
+    setFormData({ request_type: req.request_type, subject: req.subject, description: req.description, start_date: req.start_date || '', end_date: req.end_date || '', attachment_url: req.attachment_url || '', attachment_uri: req.attachment_uri || '' });
     setIsDialogOpen(true);
   };
 
@@ -266,11 +305,11 @@ export default function Requests() {
               <div>
                 <Label>Adjuntar documento/foto (opcional)</Label>
                 <div className="mt-2">
-                  {formData.attachment_url ? (
+                  {(formData.attachment_uri || formData.attachment_url) ? (
                     <div className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg">
                       <ImageIcon className="w-5 h-5 text-green-600" />
                       <span className="text-sm text-gray-700 flex-1">Archivo adjunto</span>
-                      <Button type="button" variant="ghost" size="sm" onClick={() => setFormData(prev => ({ ...prev, attachment_url: '' }))}>Quitar</Button>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setFormData(prev => ({ ...prev, attachment_url: '', attachment_uri: '' }))}>Quitar</Button>
                     </div>
                   ) : (
                     <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-red-500 hover:bg-red-50/50 transition-colors">
@@ -317,20 +356,11 @@ export default function Requests() {
                       </p>
                     </div>
                   )}
-                  {responseDialog.attachment_url && (
+                  {(responseDialog.attachment_uri || responseDialog.attachment_url) && (
                     <div>
                       <Label className="text-base font-semibold">Documento adjunto</Label>
                       <div className="mt-2">
-                        <a href={responseDialog.attachment_url} target="_blank" rel="noopener noreferrer" className="block">
-                          {responseDialog.attachment_url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
-                            <img src={responseDialog.attachment_url} alt="Adjunto" className="max-w-full h-auto rounded-lg border border-gray-200 max-h-96 object-contain" />
-                          ) : (
-                            <div className="flex items-center gap-3 p-4 border border-gray-200 rounded-lg hover:bg-gray-50">
-                              <FileText className="w-6 h-6 text-red-600" />
-                              <span className="text-sm text-blue-600 hover:underline">Ver documento</span>
-                            </div>
-                          )}
-                        </a>
+                        <RequestAttachment uri={responseDialog.attachment_uri} legacyUrl={responseDialog.attachment_url} />
                       </div>
                     </div>
                   )}

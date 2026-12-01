@@ -48,7 +48,8 @@ export default function EmployeeProfile() {
   }, []);
 
   const isAdmin = currentUser?.role === 'admin';
-  const viewingEmail = profileEmail || currentUser?.email;
+  // Solo un administrador puede ver el perfil de otra persona (?email=...).
+  const viewingEmail = (isAdmin && profileEmail) || currentUser?.email;
 
   const { data: allUsers = [] } = useQuery({
     queryKey: ['users'],

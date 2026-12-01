@@ -264,10 +264,10 @@ export default function PersonaDelMes() {
                 <CardContent>
                   <div className="space-y-2">
                     {rankings.map((r, idx) => {
-                      const isWinner = r.email === currentWinner.person_email;
+                      const isWinner = idx === 0;
                       return (
                         <div
-                          key={r.email}
+                          key={`${idx}-${r.name}`}
                           className={`flex items-center gap-4 p-3 rounded-xl transition-colors ${
                             isWinner ? 'bg-amber-50 border border-amber-200' : 'hover:bg-slate-50'
                           }`}
@@ -286,7 +286,7 @@ export default function PersonaDelMes() {
                               {isWinner && <Crown className="inline w-4 h-4 text-amber-500 ml-2" />}
                             </p>
                             <p className="text-xs text-slate-500">
-                              {r.completedThisMonth} capacitaciones • {r.evalAvg}% evaluación
+                              {r.completedThisMonth} capacitaciones
                             </p>
                           </div>
                           <div className="text-right flex-shrink-0">

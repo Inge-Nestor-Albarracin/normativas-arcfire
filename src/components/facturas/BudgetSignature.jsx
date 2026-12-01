@@ -28,14 +28,14 @@ export default function BudgetSignature({ userEmail, userName, isAdmin }) {
   });
 
   const signMutation = useMutation({
-    mutationFn: ({ id }) => base44.entities.BudgetAssignment.update(id, {
-      status: 'firmado',
-      signed_date: new Date().toISOString(),
-    }),
+    mutationFn: ({ id }) => base44.functions.invoke('signBudget', { id }),
     onSuccess: () => {
       queryClient.invalidateQueries(['budget-assignments-user', userEmail]);
       queryClient.invalidateQueries(['budget-assignments']);
       toast.success('Presupuesto firmado correctamente');
+    },
+    onError: (error) => {
+      toast.error(error?.response?.data?.error || 'No se pudo firmar el presupuesto');
     }
   });
 

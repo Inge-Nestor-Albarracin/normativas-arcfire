@@ -52,16 +52,53 @@
         "rechazada"
       ],
       "default": "pendiente",
-      "description": "Estado de la solicitud"
+      "description": "Estado de la solicitud",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "response_notes": {
       "type": "string",
-      "description": "Notas de respuesta de RRHH"
+      "description": "Notas de respuesta de RRHH",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "response_date": {
       "type": "string",
       "format": "date-time",
-      "description": "Fecha de respuesta"
+      "description": "Fecha de respuesta",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "manager_email": {
+      "type": "string",
+      "description": "Email del jefe directo de quien solicita (lo asigna el servidor)",
+      "rls": {
+        "create": true,
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "attachment_uri": {
+      "type": "string",
+      "description": "URI privada del adjunto (almacenamiento privado)"
     }
   },
   "required": [
@@ -69,5 +106,61 @@
     "request_type",
     "subject",
     "description"
-  ]
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.employee_email": "{{user.email}}"
+        },
+        {
+          "data.manager_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "data.employee_email": "{{user.email}}"
+            },
+            {
+              "data.status": "pendiente"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "data.employee_email": "{{user.email}}"
+            },
+            {
+              "data.status": "pendiente"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
 }

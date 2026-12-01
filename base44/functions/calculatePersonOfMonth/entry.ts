@@ -77,7 +77,13 @@ Deno.serve(async (req) => {
       completed_trainings: winner.completedThisMonth,
       evaluation_avg: winner.evalAvg,
       highlights: highlights || 'Participacion destacada del mes',
-      rankings_json: JSON.stringify(rankings.slice(0, 10)),
+      // PersonOfTheMonth es visible para todos: el ranking público no incluye
+      // el correo ni el porcentaje de evaluación de cada persona.
+      rankings_json: JSON.stringify(
+        rankings.slice(0, 10).map(({ name, department, completedThisMonth, score }) => ({
+          name, department, completedThisMonth, score,
+        }))
+      ),
     };
 
     // Actualizar o crear el registro del mes

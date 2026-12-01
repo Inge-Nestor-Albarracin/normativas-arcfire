@@ -10,35 +10,84 @@
         "jefe_directo",
         "contable"
       ],
-      "description": "Tipo de persona"
+      "description": "Tipo de persona",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "position": {
       "type": "string",
-      "description": "Cargo de la persona"
+      "description": "Cargo de la persona",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "hire_date": {
       "type": "string",
       "format": "date",
-      "description": "Fecha de ingreso"
+      "description": "Fecha de ingreso",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "manager_email": {
       "type": "string",
-      "description": "Email del jefe directo asignado"
+      "description": "Email del jefe directo asignado",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "evaluation_day": {
       "type": "number",
       "description": "D\u00eda del mes para enviar recordatorio de evaluaci\u00f3n (1-28)",
       "minimum": 1,
-      "maximum": 28
+      "maximum": 28,
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "is_active": {
       "type": "boolean",
-      "default": true
+      "default": true,
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "last_reminder_sent": {
       "type": "string",
       "format": "date-time",
-      "description": "\u00daltima notificaci\u00f3n enviada"
+      "description": "\u00daltima notificaci\u00f3n enviada",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     }
   },
   "required": []

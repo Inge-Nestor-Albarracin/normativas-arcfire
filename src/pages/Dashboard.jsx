@@ -112,8 +112,8 @@ export default function Dashboard() {
   });
 
   const { data: teamRequests = [] } = useQuery({
-    queryKey: ['requests-manager'],
-    queryFn: () => base44.entities.Request.filter({ status: 'pendiente' }),
+    queryKey: ['requests-manager', user?.email],
+    queryFn: () => base44.entities.Request.filter({ status: 'pendiente', manager_email: user?.email }),
     enabled: !!user && isManager,
   });
 

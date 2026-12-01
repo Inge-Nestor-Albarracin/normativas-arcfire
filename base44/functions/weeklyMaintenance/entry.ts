@@ -4,6 +4,12 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
 
+    // Solo un administrador o el workflow programado (sin usuario) pueden ejecutarla.
+    const caller = await base44.auth.me().catch(() => null);
+    if (caller && caller.role !== 'admin') {
+      return Response.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const results = {};
     const errors = [];
 
@@ -93,9 +99,10 @@ Deno.serve(async (req) => {
       }
     }
 
-    return Response.json({ success: true, summary });
+    // El detalle solo se devuelve a administradores; queda completo en los logs.
+    return Response.json(caller ? { success: true, summary } : { success: true });
   } catch (error) {
     console.error('Error en mantenimiento:', error.message);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Error en mantenimiento' }, { status: 500 });
   }
 });
