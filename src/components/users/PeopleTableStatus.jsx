@@ -6,7 +6,7 @@ export default function PeopleTableStatus({ loading, error, count, searchTerm, o
   if (!loading && !error && count > 0) return null;
   return (
     <TableRow>
-      <TableCell colSpan={6} className="py-12 text-center text-muted-foreground">
+      <TableCell colSpan={7} className="py-12 text-center text-muted-foreground">
         {loading ? (
           <span role="status">Cargando personas...</span>
         ) : error ? (

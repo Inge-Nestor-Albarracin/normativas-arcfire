@@ -67,6 +67,18 @@
     "is_active": {
       "type": "boolean",
       "default": true
+    },
+    "companies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "arcfire",
+          "wetracking",
+          "tso"
+        ]
+      },
+      "description": "Empresas que pueden ver este contenido. Sin empresas solo lo ve un administrador."
     }
   },
   "required": [
@@ -82,7 +94,11 @@
         "role": "admin"
       }
     },
-    "read": true,
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
     "update": {
       "user_condition": {
         "role": "admin"

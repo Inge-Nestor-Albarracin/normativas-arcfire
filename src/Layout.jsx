@@ -28,6 +28,9 @@ import {
   Trophy,
 } from 'lucide-react';
 import { cn } from "@/lib/utils";
+import { useQuery } from '@tanstack/react-query';
+import CompanyLogos from '@/components/companies/CompanyLogos';
+import { fetchMyCompanyAccess } from '@/api/companyContent';
 
 export default function Layout({ children, currentPageName }) {
   const [user, setUser] = useState(null);
@@ -48,6 +51,15 @@ export default function Layout({ children, currentPageName }) {
 
   const isAdmin = user?.role === 'admin';
   const isManager = user?.department === 'jefe_directo';
+
+  // Logos de las empresas a las que pertenece la persona (las tres si es admin o aún no tiene asignación).
+  const { data: myAccess } = useQuery({
+    queryKey: ['my-company-access', user?.email],
+    queryFn: fetchMyCompanyAccess,
+    enabled: !!user,
+    staleTime: 5 * 60 * 1000,
+  });
+  const myCompanies = myAccess?.companies;
 
   const navigation = [
     { name: 'Dashboard', page: 'Dashboard', icon: LayoutDashboard, adminOnly: false, hideForManager: false },
@@ -80,11 +92,7 @@ export default function Layout({ children, currentPageName }) {
       {/* Logo */}
       <div className="p-4 border-b border-slate-200">
         <Link to={createPageUrl('Home')} onClick={() => setIsSidebarOpen(false)}>
-          <img
-            src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/695d33925b5edc8cfca4d44c/0180900fd_Capturadepantalla2024-05-17121406.png"
-            alt="ARCFIRE Logo"
-            className="h-12 w-auto object-contain"
-          />
+          <CompanyLogos companies={myCompanies} />
         </Link>
       </div>
 
@@ -175,11 +183,7 @@ export default function Layout({ children, currentPageName }) {
           <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(true)}>
             <Menu className="w-5 h-5" />
           </Button>
-          <img
-            src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/695d33925b5edc8cfca4d44c/0180900fd_Capturadepantalla2024-05-17121406.png"
-            alt="ARCFIRE Logo"
-            className="h-9 w-auto object-contain"
-          />
+          <CompanyLogos companies={myCompanies} compact />
           <div className="w-9 pointer-events-none" />
         </header>
         {/* Spacer to offset content below the fixed header */}

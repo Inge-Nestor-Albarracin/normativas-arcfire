@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import CompanySelector from '@/components/companies/CompanySelector';
+import CompanyBadges from '@/components/companies/CompanyBadges';
+import { fetchCompanyDocuments } from '@/api/companyContent';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -173,7 +176,8 @@ export default function Documents() {
     main_module: 'sig',
     main_category: 'calidad',
     subcategory: 'politicas',
-    target_audience: 'todos'
+    target_audience: 'todos',
+    companies: []
   });
   const [expandedSubcategories, setExpandedSubcategories] = useState([]);
   const queryClient = useQueryClient();
@@ -187,8 +191,12 @@ export default function Documents() {
   }, []);
 
   const { data: documents = [], isLoading } = useQuery({
-    queryKey: ['documents'],
-    queryFn: () => base44.entities.Document.filter({ is_active: true }, '-created_date')
+    // Admin lee todo; el resto recibe solo los documentos de sus empresas.
+    queryKey: ['documents', user?.role],
+    queryFn: () => user?.role === 'admin'
+      ? base44.entities.Document.filter({ is_active: true }, '-created_date')
+      : fetchCompanyDocuments(),
+    enabled: !!user
   });
 
   const createMutation = useMutation({
@@ -217,7 +225,8 @@ export default function Documents() {
       main_module: 'sig',
       main_category: 'calidad',
       subcategory: 'politicas',
-      target_audience: 'todos'
+      target_audience: 'todos',
+      companies: []
     });
   };
 
@@ -253,7 +262,8 @@ export default function Documents() {
       main_module: module,
       main_category: category,
       subcategory: subcategory,
-      target_audience: 'todos'
+      target_audience: 'todos',
+      companies: []
     });
     setIsDialogOpen(true);
   };
@@ -291,6 +301,10 @@ export default function Documents() {
     e.preventDefault();
     if (!formData.file_url) {
       toast.error('Debes subir un archivo PDF');
+      return;
+    }
+    if (!formData.companies?.length) {
+      toast.error('Selecciona al menos una empresa');
       return;
     }
     createMutation.mutate(formData);
@@ -486,6 +500,17 @@ export default function Documents() {
                     </Select>
                   </div>
 
+                  <div>
+                    <Label>Empresas que lo verán *</Label>
+                    <div className="mt-2">
+                      <CompanySelector
+                        idPrefix="document-company"
+                        value={formData.companies || []}
+                        onChange={(companies) => setFormData({ ...formData, companies })}
+                      />
+                    </div>
+                  </div>
+
                   <div className="flex justify-end gap-3 pt-4">
                     <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                       Cancelar
@@ -632,6 +657,7 @@ export default function Documents() {
                                                           <Badge variant="outline" className="capitalize text-xs mt-1">
                                                             {doc.target_audience}
                                                           </Badge>
+                                                          {isAdmin && <div className="mt-1"><CompanyBadges companies={doc.companies} /></div>}
                                                         </div>
                                                       </div>
                                                       <div className="flex items-center gap-2">
@@ -743,6 +769,7 @@ export default function Documents() {
                                             <Badge variant="outline" className="capitalize text-xs mt-1">
                                               {doc.target_audience}
                                             </Badge>
+                                            {isAdmin && <div className="mt-1"><CompanyBadges companies={doc.companies} /></div>}
                                           </div>
                                         </div>
                                         <div className="flex items-center gap-2">

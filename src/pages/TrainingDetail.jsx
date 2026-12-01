@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
+import { fetchCompanyTraining } from '@/api/companyContent';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,10 +50,8 @@ export default function TrainingDetail() {
 
   const { data: training, isLoading } = useQuery({
     queryKey: ['training', trainingId],
-    queryFn: async () => {
-      const trainings = await base44.entities.Training.filter({ id: trainingId });
-      return trainings[0];
-    },
+    // El servidor solo la devuelve si pertenece a una empresa de la persona.
+    queryFn: () => fetchCompanyTraining(trainingId),
     enabled: !!trainingId
   });
 

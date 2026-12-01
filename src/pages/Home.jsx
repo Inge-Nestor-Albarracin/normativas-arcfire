@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { fetchCompanyTrainings } from '@/api/companyContent';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,14 +39,9 @@ export default function Home() {
   }, []);
 
   const { data: trainings = [], isLoading: loadingTrainings } = useQuery({
-    queryKey: ['trainings', user?.department],
-    queryFn: () => base44.entities.Training.filter({
-      is_active: true,
-      $or: [
-        { target_audience: user?.department },
-        { target_audience: 'todos' }
-      ]
-    }),
+    // Filtradas en el servidor por empresa y público objetivo.
+    queryKey: ['company-trainings', user?.email],
+    queryFn: fetchCompanyTrainings,
     enabled: !!user
   });
 

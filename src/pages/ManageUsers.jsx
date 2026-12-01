@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import CompanySelector from '@/components/companies/CompanySelector';
+import CompanyBadges from '@/components/companies/CompanyBadges';
+import { ACCESS_LEVELS, COMPANY_IDS, accessLevelLabel, validateAccess } from '@/lib/companies';
 import { useAuth } from '@/lib/AuthContext';
 import useManagedPeople from '@/components/users/useManagedPeople';
 import PeopleTableStatus from '@/components/users/PeopleTableStatus';
@@ -43,9 +46,9 @@ import {
 } from "@/components/ui/table";
 import { createPageUrl } from '@/utils';
 import { Link } from 'react-router-dom';
-import { 
-  UserPlus, 
-  Pencil, 
+import {
+  UserPlus,
+  Pencil,
   Search,
   User,
   AlertCircle,
@@ -70,7 +73,9 @@ export default function ManageUsers() {
     department: '',
     position: '',
     manager_email: '',
-    evaluation_day: 1
+    evaluation_day: 1,
+    access_level: '',
+    companies: []
   });
 
   useEffect(() => {
@@ -87,13 +92,34 @@ export default function ManageUsers() {
 
   const { data: users = [], isLoading, isError, error, refetch, isFetching } = useManagedPeople(user);
 
+  // Acceso por empresa de cada persona (solo un admin puede leer y escribir CompanyAccess).
+  const { data: accessRecords = [] } = useQuery({
+    queryKey: ['company-access'],
+    queryFn: () => base44.entities.CompanyAccess.list('-updated_date', 1000),
+    enabled: user?.role === 'admin',
+  });
+  const accessByEmail = Object.fromEntries(accessRecords.map((a) => [a.user_email?.toLowerCase(), a]));
+  const accessFor = (email) => accessByEmail[email?.toLowerCase()];
+
   const updateUserMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.User.update(id, data),
+    mutationFn: async ({ id, email, data, access }) => {
+      await base44.entities.User.update(id, data);
+      if (access) {
+        const existing = accessFor(email);
+        const record = { user_email: email, access_level: access.access_level, companies: access.companies, updated_by_email: user.email };
+        if (existing) await base44.entities.CompanyAccess.update(existing.id, record);
+        else await base44.entities.CompanyAccess.create(record);
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['company-access'] });
       toast.success('Usuario actualizado');
       setIsDialogOpen(false);
       setEditingUser(null);
+    },
+    onError: () => {
+      toast.error('No se pudo guardar. Revisa los datos e intenta de nuevo.');
     }
   });
 
@@ -118,7 +144,9 @@ export default function ManageUsers() {
       department: targetUser.department || '',
       position: targetUser.position || '',
       manager_email: targetUser.manager_email || 'none',
-      evaluation_day: targetUser.evaluation_day || 1
+      evaluation_day: targetUser.evaluation_day || 1,
+      access_level: accessFor(targetUser.email)?.access_level || '',
+      companies: accessFor(targetUser.email)?.companies || []
     });
     setIsDialogOpen(true);
   };
@@ -126,13 +154,26 @@ export default function ManageUsers() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (editingUser) {
+      const { access_level, companies, ...userFields } = formData;
       const dataToSave = {
-        ...formData,
-        manager_email: formData.manager_email === 'none' ? '' : formData.manager_email,
+        ...userFields,
+        manager_email: userFields.manager_email === 'none' ? '' : userFields.manager_email,
       };
-      updateUserMutation.mutate({ 
-        id: editingUser.id, 
-        data: dataToSave 
+      // Los administradores ven todo; para el resto el acceso por empresa es obligatorio.
+      let access = null;
+      if (editingUser.role !== 'admin') {
+        const accessError = validateAccess(access_level, companies);
+        if (accessError) {
+          toast.error(accessError);
+          return;
+        }
+        access = { access_level, companies };
+      }
+      updateUserMutation.mutate({
+        id: editingUser.id,
+        email: editingUser.email,
+        data: dataToSave,
+        access
       });
     }
   };
@@ -265,6 +306,7 @@ export default function ManageUsers() {
                   <TableHead>Departamento</TableHead>
                   <TableHead>Cargo</TableHead>
                   <TableHead>Jefe Directo</TableHead>
+                  <TableHead>Empresas</TableHead>
                   <TableHead>Rol</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
@@ -303,6 +345,15 @@ export default function ManageUsers() {
                         </span>
                       ) : (
                         <span className="text-slate-400 text-sm">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {u.role === 'admin' ? (
+                        <span className="text-slate-500 text-sm">Todas (admin)</span>
+                      ) : (
+                        <div title={accessLevelLabel(accessFor(u.email)?.access_level)}>
+                          <CompanyBadges companies={accessFor(u.email)?.companies} />
+                        </div>
                       )}
                     </TableCell>
                     <TableCell>
@@ -434,11 +485,50 @@ export default function ManageUsers() {
                   </>
                 )}
 
+                {editingUser.role === 'admin' ? (
+                  <p className="text-sm text-slate-500 rounded-lg bg-slate-50 p-3">Los administradores tienen acceso a las tres empresas.</p>
+                ) : (
+                  <div className="space-y-3 rounded-lg border border-slate-200 p-3">
+                    <div>
+                      <Label>Nivel de acceso por empresa *</Label>
+                      <Select
+                        value={formData.access_level}
+                        onValueChange={(value) => setFormData({
+                          ...formData,
+                          access_level: value,
+                          companies: value === 'administrativo' ? COMPANY_IDS : formData.companies
+                        })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Seleccionar nivel" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ACCESS_LEVELS.map((level) => (
+                            <SelectItem key={level.value} value={level.value}>{level.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label>Empresas</Label>
+                      <div className="mt-2">
+                        <CompanySelector
+                          idPrefix="user-company"
+                          value={formData.companies}
+                          onChange={(companies) => setFormData({ ...formData, companies })}
+                          disabled={formData.access_level === 'administrativo'}
+                        />
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1">Solo verá capacitaciones y documentos de estas empresas.</p>
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex justify-end gap-3 pt-4">
                   <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                     Cancelar
                   </Button>
-                  <Button type="submit" className="bg-red-600 hover:bg-red-700">
+                  <Button type="submit" className="bg-red-600 hover:bg-red-700" disabled={updateUserMutation.isPending}>
                     Guardar cambios
                   </Button>
                 </div>

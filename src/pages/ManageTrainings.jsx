@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import CompanySelector from '@/components/companies/CompanySelector';
+import CompanyBadges from '@/components/companies/CompanyBadges';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -63,6 +65,7 @@ const emptyTraining = {
   thumbnail_url: '',
   form_url: '',
   target_audience: 'todos',
+  companies: [],
   category: 'induccion',
   duration_minutes: 0,
   is_mandatory: true,
@@ -140,6 +143,7 @@ export default function ManageTrainings() {
       thumbnail_url: training.thumbnail_url || '',
       form_url: training.form_url || '',
       target_audience: training.target_audience || 'todos',
+      companies: training.companies || [],
       category: training.category || 'induccion',
       duration_minutes: training.duration_minutes || 0,
       is_mandatory: training.is_mandatory ?? true,
@@ -151,6 +155,10 @@ export default function ManageTrainings() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!formData.companies?.length) {
+      toast.error('Selecciona al menos una empresa');
+      return;
+    }
     if (editingTraining) {
       updateMutation.mutate({ id: editingTraining.id, data: formData });
     } else {
@@ -375,6 +383,17 @@ export default function ManageTrainings() {
                     </Select>
                   </div>
 
+                  <div className="md:col-span-2">
+                    <Label>Empresas que la verán *</Label>
+                    <div className="mt-2">
+                      <CompanySelector
+                        idPrefix="training-company"
+                        value={formData.companies}
+                        onChange={(companies) => setFormData({ ...formData, companies })}
+                      />
+                    </div>
+                  </div>
+
                   <div>
                     <Label>Categoría</Label>
                     <Select
@@ -457,6 +476,7 @@ export default function ManageTrainings() {
                 <TableRow className="bg-slate-50">
                   <TableHead>Capacitación</TableHead>
                   <TableHead>Audiencia</TableHead>
+                  <TableHead>Empresas</TableHead>
                   <TableHead>Categoría</TableHead>
                   <TableHead className="text-center">Estado</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
@@ -492,6 +512,9 @@ export default function ManageTrainings() {
                       <Badge variant="outline" className="capitalize">
                         {training.target_audience}
                       </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <CompanyBadges companies={training.companies} />
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary" className="capitalize">
@@ -537,7 +560,7 @@ export default function ManageTrainings() {
                 ))}
                 {trainings.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center py-12 text-slate-500">
+                    <TableCell colSpan={6} className="text-center py-12 text-slate-500">
                       No hay capacitaciones creadas. Haz clic en "Nueva capacitación" para comenzar.
                     </TableCell>
                   </TableRow>

@@ -1,0 +1,68 @@
+{
+  "name": "CompanyAccess",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email de la persona"
+    },
+    "access_level": {
+      "type": "string",
+      "enum": [
+        "empresa",
+        "mixto",
+        "administrativo"
+      ],
+      "description": "empresa: 1 empresa; mixto: 2-3; administrativo: todas"
+    },
+    "companies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "arcfire",
+          "wetracking",
+          "tso"
+        ]
+      },
+      "description": "Empresas cuyo contenido puede ver la persona"
+    },
+    "updated_by_email": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "user_email",
+    "access_level",
+    "companies"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
