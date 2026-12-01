@@ -99,6 +99,17 @@
     "attachment_uri": {
       "type": "string",
       "description": "URI privada del adjunto (almacenamiento privado)"
+    },
+    "notified_status": {
+      "type": "string",
+      "description": "\u00daltimo estado (aprobada/rechazada) avisado por correo a la persona. Lo escribe el servidor.",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     }
   },
   "required": [

@@ -113,14 +113,12 @@ export default function Requests() {
     onSuccess: async (_, vars) => {
       queryClient.invalidateQueries(['requests']);
       toast.success('Solicitud actualizada');
-      const req = responseDialog;
-      if (req?.employee_email) {
-        const statusText = vars.status === 'aprobada' ? 'APROBADA ✅' : 'RECHAZADA ❌';
-        await base44.integrations.Core.SendEmail({
-          to: req.employee_email,
-          subject: `Tu solicitud fue ${statusText} - ${req.subject}`,
-          body: `Hola ${req.employee_name},\n\nTu solicitud "${req.subject}" ha sido ${vars.status.toUpperCase()} por RRHH.\n\n${vars.notes ? `Comentario: ${vars.notes}\n\n` : ''}Ingresa al sistema para más detalles.\n\nSaludos,\nEquipo ARCFIRE`
-        }).catch(() => {});
+      // El correo a la persona lo envía el servidor; si falla, la respuesta queda guardada igual.
+      try {
+        const { data } = await base44.functions.invoke('requestNotify', { request_id: vars.id });
+        if (data?.sent) toast.success('Se avisó a la persona por correo');
+      } catch {
+        toast.warning('Respuesta guardada, pero no se pudo enviar el correo a la persona.');
       }
       setResponseDialog(null);
       setResponseNotes('');

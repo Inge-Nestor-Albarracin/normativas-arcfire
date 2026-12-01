@@ -54,37 +54,20 @@ export default function AdminDashboard() {
   });
 
   const sendReminderMutation = useMutation({
+    // El servidor calcula las capacitaciones pendientes de la persona y le envía la lista.
     mutationFn: async (targetUser) => {
-      await base44.integrations.Core.SendEmail({
-        to: targetUser.email,
-        subject: 'Recordatorio: Capacitaciones pendientes - ARCFIRE',
-        body: `
-Hola, ¿cómo estás?
-
-Solo te quería recordar por favor que tienes unas capacitaciones pendientes por hacer, y este es un recordatorio para que por favor las termines, porque es importante.
-
-Quiero que tengas en cuenta que todos tus emails se van juntando y se van llenando, entonces para que lo tengas pendiente. Porque cuando te mande tres emails o cuatro emails y tú sigas en el mismo proceso, te voy a llamar la atención por favor, y todo va a quedar registrado.
-
-Saludos,
-Carolina
-ARCFIRE - Recursos Humanos
-        `
-      });
-      
-      await base44.entities.Notification.create({
-        user_email: targetUser.email,
-        user_name: targetUser.full_name,
-        type: 'reminder',
-        message: 'Recordatorio de capacitaciones pendientes enviado',
-        sent: true,
-        sent_date: new Date().toISOString()
-      });
+      const { data } = await base44.functions.invoke('trainingReminder', { user_email: targetUser.email });
+      return { ...data, name: targetUser.full_name || targetUser.email };
     },
-    onSuccess: () => {
-      toast.success('Recordatorio enviado exitosamente');
+    onSuccess: (result) => {
+      if (result?.sent) {
+        toast.success(`Recordatorio enviado a ${result.name} (${result.pending} pendiente${result.pending === 1 ? '' : 's'})`);
+      } else {
+        toast.info(result?.skipped || 'No se envió el recordatorio.');
+      }
     },
-    onError: () => {
-      toast.error('Error al enviar recordatorio');
+    onError: (error) => {
+      toast.error(error?.response?.data?.error || 'Error al enviar recordatorio');
     }
   });
 
