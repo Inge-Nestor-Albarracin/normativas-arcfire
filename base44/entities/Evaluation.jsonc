@@ -278,6 +278,43 @@
           ]
         }
       }
+    },
+    "notifications_sent": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Avisos por correo ya enviados (subida, autoevaluada, verificada). Lo escribe el servidor.",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "last_reminder_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Último recordatorio automático enviado por esta evaluación.",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "reminder_count": {
+      "type": "number",
+      "description": "Cantidad de recordatorios automáticos enviados.",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     }
   },
   "required": [

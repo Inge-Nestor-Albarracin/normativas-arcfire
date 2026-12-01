@@ -27,8 +27,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { 
-  Upload, 
+import {
+  Upload,
   AlertCircle,
   CheckCircle2,
   Clock,
@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { getScoreLevel } from '@/components/evaluation/evaluationSchema';
 import { toast } from 'sonner';
+import { notifyEvaluation } from '@/api/evaluationNotifications';
 import EvaluationProgressTracker from '../components/evaluation/EvaluationProgressTracker';
 import EmployeeProfileDialog from '../components/evaluation/EmployeeProfileDialog';
 
@@ -84,7 +85,7 @@ export default function AdminEvaluations() {
     mutationFn: async (data) => {
       const employee = employees.find(e => e.email === data.employee_email);
       if (!employee) throw new Error('Persona no encontrada');
-      
+
       const managerEmail = data.manual_manager_email || employee.manager_email;
       const manager = employees.find(e => e.email === managerEmail);
 
@@ -100,11 +101,7 @@ export default function AdminEvaluations() {
         status: 'subida'
       });
 
-      await base44.integrations.Core.SendEmail({
-        to: employee.email,
-        subject: `Nueva evaluación disponible - ${selectedMonth}`,
-        body: `Hola ${employee.full_name},\n\nTienes una nueva evaluación de desempeño disponible para el mes ${selectedMonth}.\n\nIngresa al sistema y completa tu autoevaluación.\n\nSaludos,\nRecursos Humanos - ARCFIRE`
-      });
+      await notifyEvaluation(evaluation.id, 'subida');
 
       return evaluation;
     },
@@ -122,11 +119,13 @@ export default function AdminEvaluations() {
   const updateManagerMutation = useMutation({
     mutationFn: async ({ evaluationId, managerEmail }) => {
       const manager = employees.find(e => e.email === managerEmail);
-      
+
       await base44.entities.Evaluation.update(evaluationId, {
         manager_email: managerEmail,
         manager_name: manager?.full_name || null
       });
+      // Si la evaluación ya espera al jefe, el nuevo jefe recibe el aviso.
+      await notifyEvaluation(evaluationId, 'reasignada');
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['allEvaluations']);
@@ -165,7 +164,7 @@ export default function AdminEvaluations() {
     verificada: { color: 'bg-green-100 text-green-700', icon: CheckCircle2, label: 'Verificada por Jefe' }
   };
 
-  const activeEmployees = employees.filter(e => 
+  const activeEmployees = employees.filter(e =>
     (e.department === 'administrativo' || e.department === 'operativo') && e.is_active !== false
   );
 
@@ -267,8 +266,8 @@ export default function AdminEvaluations() {
                   const managerPct = latestEval?.manager_score_pct;
                   const level = managerPct ? getScoreLevel(managerPct) : null;
                   return (
-                  <TableRow 
-                    key={employee.id} 
+                  <TableRow
+                    key={employee.id}
                     className="cursor-pointer hover:bg-slate-50"
                     onClick={() => handleOpenProfile(employee)}
                   >
@@ -302,8 +301,8 @@ export default function AdminEvaluations() {
                       ) : <span className="text-slate-400 text-sm">—</span>}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button 
-                        variant="outline" 
+                      <Button
+                        variant="outline"
                         size="sm"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -440,9 +439,9 @@ export default function AdminEvaluations() {
               </div>
 
               <div className="flex justify-end gap-3 pt-4">
-                <Button 
-                  type="button" 
-                  variant="outline" 
+                <Button
+                  type="button"
+                  variant="outline"
                   onClick={() => setIsEditManagerDialogOpen(false)}
                 >
                   Cancelar

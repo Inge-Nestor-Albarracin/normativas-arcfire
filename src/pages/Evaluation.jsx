@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Upload, Download, CheckCircle2, Clock, Calendar, Star, FileDown } from 'lucide-react';
 import { toast } from 'sonner';
+import { notifyEvaluation } from '@/api/evaluationNotifications';
 import EvaluationFormDialog from '@/components/evaluation/EvaluationFormDialog';
 import { calculateScore, getScoreLevel } from '@/components/evaluation/evaluationSchema';
 import { generateEvaluationPDF } from '@/components/evaluation/EvaluationPdfExport';
@@ -44,14 +45,8 @@ export default function Evaluation() {
         self_score_pct: scorePct,
         status: 'autoevaluada'
       });
-      const evalData = myEvaluations.find(e => e.id === evaluationId);
-      if (evalData?.manager_email) {
-        await base44.integrations.Core.SendEmail({
-          to: evalData.manager_email,
-          subject: `Autoevaluación completada - ${user.full_name} - ${evalData.month}`,
-          body: `Hola ${evalData.manager_name},\n\n${user.full_name} ha completado su autoevaluación del mes ${evalData.month} con un puntaje del ${scorePct}%.\n\nPor favor ingresa al sistema para completar la evaluación.\n\nSaludos,\nSistema ARCFIRE`
-        });
-      }
+      // Aviso al jefe directo y a RRHH (lo envía el servidor).
+      await notifyEvaluation(evaluationId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['myEvaluations']);
@@ -69,15 +64,8 @@ export default function Evaluation() {
         manager_score_pct: scorePct,
         status: 'verificada'
       });
-      const evalData = teamEvaluations.find(e => e.id === evaluationId);
-      // Notificar a la persona que su evaluación fue completada
-      if (evalData?.employee_email) {
-        await base44.integrations.Core.SendEmail({
-          to: evalData.employee_email,
-          subject: `Evaluación completada - ${evalData.month}`,
-          body: `Hola ${evalData.employee_name},\n\nTu evaluación de desempeño del mes ${evalData.month} ha sido completada por tu jefe directo.\nResultado final: ${scorePct}%\n\nIngresa al sistema para ver los detalles.\n\nSaludos,\nSistema ARCFIRE`
-        });
-      }
+      // Aviso a la persona evaluada y a RRHH (lo envía el servidor).
+      await notifyEvaluation(evaluationId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['teamEvaluations']);
