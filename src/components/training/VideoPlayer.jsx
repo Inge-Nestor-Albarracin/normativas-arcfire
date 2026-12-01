@@ -1,232 +1,225 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import React, { useEffect, useRef, useState } from 'react';
+import { CheckCircle2, Lock } from 'lucide-react';
 import { Progress } from "@/components/ui/progress";
-import { CheckCircle2, Play, Pause, Volume2, VolumeX, Maximize, RotateCcw } from 'lucide-react';
-import { cn } from "@/lib/utils";
+import { videoKind, youTubeId, vimeoId, loadYouTubeApi, formatDuration } from '@/lib/video';
 
-export default function VideoPlayer({ 
-  videoUrl, 
-  onProgressUpdate, 
-  onComplete,
-  initialProgress = 0,
-  isCompleted = false 
+const HEARTBEAT_EVERY_MS = 15000;
+const SKIP_TOLERANCE_SECONDS = 3;
+
+// Reproductor con seguimiento real para YouTube y videos subidos.
+// Solo cuenta el tiempo en que el video avanza a velocidad normal con la pestaña visible,
+// y no deja adelantar más allá de lo ya visto hasta completar el video.
+// El avance se envía al servidor (onHeartbeat), que es quien lo valida y guarda.
+export default function VideoPlayer({
+  videoUrl,
+  initialWatched = 0,
+  initialMaxPosition = 0,
+  durationHint = null,
+  isCompleted = false,
+  onHeartbeat,
 }) {
+  const kind = videoKind(videoUrl);
   const videoRef = useRef(null);
-  const containerRef = useRef(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [progress, setProgress] = useState(initialProgress);
-  const [maxProgress, setMaxProgress] = useState(initialProgress);
-  const [isMuted, setIsMuted] = useState(false);
-  const [showControls, setShowControls] = useState(true);
-  const [completed, setCompleted] = useState(isCompleted);
+  const ytHostRef = useRef(null);
+  const ytPlayerRef = useRef(null);
 
-  // Sync completed state when the prop changes (e.g., after data loads)
+  const watchedRef = useRef(initialWatched);
+  const maxPositionRef = useRef(initialMaxPosition);
+  const durationRef = useRef(durationHint);
+  const playingRef = useRef(false);
+  const lastTimeRef = useRef(null);
+  const lastTickRef = useRef(Date.now());
+  const lastSentRef = useRef(initialWatched);
+  const completedRef = useRef(isCompleted);
+  const heartbeatRef = useRef(onHeartbeat);
+  const [watched, setWatched] = useState(initialWatched);
+  const [duration, setDuration] = useState(durationHint);
+  const [skipBlocked, setSkipBlocked] = useState(false);
+
+  heartbeatRef.current = onHeartbeat;
+  useEffect(() => { completedRef.current = isCompleted; }, [isCompleted]);
   useEffect(() => {
-    setCompleted(isCompleted);
-  }, [isCompleted]);
-
-  // Detectar tipo de video
-  const getVideoType = (url) => {
-    if (url?.includes('youtube.com') || url?.includes('youtu.be')) return 'youtube';
-    if (url?.includes('vimeo.com')) return 'vimeo';
-    return 'direct';
-  };
-
-  const videoType = getVideoType(videoUrl);
-
-  // Extraer ID de YouTube
-  const getYouTubeId = (url) => {
-    const match = url?.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^&?]+)/);
-    return match ? match[1] : null;
-  };
-
-  // Extraer ID de Vimeo
-  const getVimeoId = (url) => {
-    const match = url?.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-    return match ? match[1] : null;
-  };
-
+    // Datos del servidor al cargar o reanudar.
+    if (initialWatched > watchedRef.current) { watchedRef.current = initialWatched; setWatched(initialWatched); }
+    if (initialMaxPosition > maxPositionRef.current) maxPositionRef.current = initialMaxPosition;
+  }, [initialWatched, initialMaxPosition]);
   useEffect(() => {
-    if (videoType === 'direct' && videoRef.current) {
-      const video = videoRef.current;
-      
-      const handleTimeUpdate = () => {
-        const currentProgress = (video.currentTime / video.duration) * 100;
-        setProgress(currentProgress);
-        
-        if (currentProgress > maxProgress) {
-          setMaxProgress(currentProgress);
-          onProgressUpdate?.(currentProgress);
-          
-          if (currentProgress >= 90 && !completed) {
-            setCompleted(true);
-            onComplete?.();
-          }
-        }
-      };
+    if (durationHint > 0) { durationRef.current = durationHint; setDuration(durationHint); }
+  }, [durationHint]);
 
-      video.addEventListener('timeupdate', handleTimeUpdate);
-      return () => video.removeEventListener('timeupdate', handleTimeUpdate);
+  const getTime = () => (kind === 'youtube' ? ytPlayerRef.current?.getCurrentTime?.() : videoRef.current?.currentTime) ?? null;
+  const seekTo = (t) => {
+    if (kind === 'youtube') ytPlayerRef.current?.seekTo?.(t, true);
+    else if (videoRef.current) videoRef.current.currentTime = t;
+  };
+  const readDuration = () => {
+    const d = kind === 'youtube' ? ytPlayerRef.current?.getDuration?.() : videoRef.current?.duration;
+    if (d > 0 && Number.isFinite(d) && !(durationRef.current > 0)) { durationRef.current = d; setDuration(d); }
+  };
+
+  const sendHeartbeat = () => {
+    if (completedRef.current || !heartbeatRef.current) return;
+    if (watchedRef.current - lastSentRef.current < 0.5) return;
+    lastSentRef.current = watchedRef.current;
+    heartbeatRef.current({
+      watched_seconds: Math.round(watchedRef.current * 10) / 10,
+      position: Math.round(maxPositionRef.current * 10) / 10,
+      duration: durationRef.current || null,
+    });
+  };
+
+  // Bloquea saltos hacia adelante mientras el video no esté completo.
+  const guardSkip = (current) => {
+    if (completedRef.current || current == null) return false;
+    if (current > maxPositionRef.current + SKIP_TOLERANCE_SECONDS) {
+      seekTo(maxPositionRef.current);
+      lastTimeRef.current = maxPositionRef.current;
+      setSkipBlocked(true);
+      setTimeout(() => setSkipBlocked(false), 3000);
+      return true;
     }
-  }, [videoType, maxProgress, completed, onProgressUpdate, onComplete]);
+    return false;
+  };
 
-  const togglePlay = () => {
-    if (videoRef.current) {
-      if (isPlaying) {
-        videoRef.current.pause();
-      } else {
-        videoRef.current.play();
+  // Reloj de seguimiento: una vez por segundo.
+  useEffect(() => {
+    if (kind !== 'youtube' && kind !== 'direct') return undefined;
+    const tick = () => {
+      const now = Date.now();
+      const wall = (now - lastTickRef.current) / 1000;
+      lastTickRef.current = now;
+      const current = getTime();
+      if (current == null) return;
+      readDuration();
+      if (!playingRef.current || document.hidden) { lastTimeRef.current = current; return; }
+      if (guardSkip(current)) return;
+      const previous = lastTimeRef.current ?? current;
+      const delta = current - previous;
+      lastTimeRef.current = current;
+      // Avance normal: cuenta como máximo el tiempo real transcurrido (sin acelerar).
+      if (delta > 0 && delta <= wall * 1.1 + 0.5) {
+        const counted = Math.min(delta, wall * 1.05);
+        watchedRef.current += counted;
+        if (current > maxPositionRef.current) maxPositionRef.current = current;
+        setWatched(watchedRef.current);
       }
-      setIsPlaying(!isPlaying);
-    }
-  };
+    };
+    const interval = setInterval(tick, 1000);
+    const beat = setInterval(sendHeartbeat, HEARTBEAT_EVERY_MS);
+    const onHidden = () => { if (document.hidden) sendHeartbeat(); };
+    document.addEventListener('visibilitychange', onHidden);
+    window.addEventListener('pagehide', sendHeartbeat);
+    return () => {
+      clearInterval(interval);
+      clearInterval(beat);
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('pagehide', sendHeartbeat);
+      sendHeartbeat();
+    };
+  }, [kind, videoUrl]);
 
-  const toggleMute = () => {
-    if (videoRef.current) {
-      videoRef.current.muted = !isMuted;
-      setIsMuted(!isMuted);
-    }
-  };
+  // Reproductor de YouTube con la API oficial.
+  useEffect(() => {
+    if (kind !== 'youtube') return undefined;
+    const id = youTubeId(videoUrl);
+    if (!id || !ytHostRef.current) return undefined;
+    let cancelled = false;
+    const target = document.createElement('div');
+    ytHostRef.current.appendChild(target);
+    loadYouTubeApi().then((YT) => {
+      if (cancelled) return;
+      ytPlayerRef.current = new YT.Player(target, {
+        videoId: id,
+        width: '100%',
+        height: '100%',
+        playerVars: { rel: 0, modestbranding: 1, playsinline: 1, start: Math.floor(maxPositionRef.current) },
+        events: {
+          onReady: readDuration,
+          onStateChange: (e) => {
+            const playing = e.data === YT.PlayerState.PLAYING;
+            if (playing && !playingRef.current) lastTimeRef.current = getTime();
+            playingRef.current = playing;
+            readDuration();
+            if (!playing) sendHeartbeat();
+          },
+        },
+      });
+    }).catch(() => {});
+    return () => {
+      cancelled = true;
+      playingRef.current = false;
+      try { ytPlayerRef.current?.destroy(); } catch { /* ya destruido */ }
+      ytPlayerRef.current = null;
+      target.remove();
+    };
+  }, [kind, videoUrl]);
 
-  const toggleFullscreen = () => {
-    if (containerRef.current) {
-      if (document.fullscreenElement) {
-        document.exitFullscreen();
-      } else {
-        containerRef.current.requestFullscreen();
-      }
-    }
-  };
+  const completedBadge = isCompleted && (
+    <div className="absolute top-4 right-4 bg-emerald-500 text-white px-3 py-1.5 rounded-full flex items-center gap-2 text-sm font-medium shadow-lg z-10 pointer-events-none">
+      <CheckCircle2 className="w-4 h-4" />
+      Completado
+    </div>
+  );
 
-  const restart = () => {
-    if (videoRef.current) {
-      videoRef.current.currentTime = 0;
-      setProgress(0);
-    }
-  };
-
-  // Renderizar según tipo de video
-  if (videoType === 'youtube') {
-    const youtubeId = getYouTubeId(videoUrl);
+  if (kind === 'vimeo' || kind === 'none') {
     return (
-      <div ref={containerRef} className="relative rounded-xl overflow-hidden bg-black aspect-video">
-        <iframe
-          src={`https://www.youtube.com/embed/${youtubeId}?controls=1&modestbranding=1&rel=0&fs=1`}
-          className="w-full h-full"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-          allowFullScreen
-        />
-        {completed && (
-          <div className="absolute top-4 right-4 bg-emerald-500 text-white px-3 py-1.5 rounded-full flex items-center gap-2 text-sm font-medium shadow-lg z-50">
-            <CheckCircle2 className="w-4 h-4" />
-            Completado
-          </div>
+      <div className="relative rounded-xl overflow-hidden bg-black aspect-video">
+        {kind === 'vimeo' && (
+          <iframe
+            src={`https://player.vimeo.com/video/${vimeoId(videoUrl)}?title=0&byline=0&portrait=0`}
+            className="w-full h-full"
+            allow="autoplay; fullscreen; picture-in-picture"
+            allowFullScreen
+            title="Video de la capacitación"
+          />
         )}
+        {completedBadge}
       </div>
     );
   }
 
-  if (videoType === 'vimeo') {
-    const vimeoId = getVimeoId(videoUrl);
-    return (
-      <div ref={containerRef} className="relative rounded-xl overflow-hidden bg-black aspect-video">
-        <iframe
-          src={`https://player.vimeo.com/video/${vimeoId}?title=0&byline=0&portrait=0&controls=1`}
-          className="w-full h-full"
-          allow="autoplay; fullscreen; picture-in-picture"
-          allowFullScreen
-        />
-        {completed && (
-          <div className="absolute top-4 right-4 bg-emerald-500 text-white px-3 py-1.5 rounded-full flex items-center gap-2 text-sm font-medium shadow-lg z-50">
-            <CheckCircle2 className="w-4 h-4" />
-            Completado
-          </div>
-        )}
-      </div>
-    );
-  }
+  const pct = duration > 0 ? Math.min(100, (watched / duration) * 100) : 0;
 
-  // Video directo (MP4, etc.)
   return (
-    <div 
-      ref={containerRef}
-      className="relative rounded-xl overflow-hidden bg-black aspect-video group"
-      onMouseEnter={() => setShowControls(true)}
-      onMouseLeave={() => setShowControls(false)}
-    >
-      <video
-        ref={videoRef}
-        src={videoUrl}
-        className="w-full h-full object-contain"
-        onClick={togglePlay}
-      />
-      
-      {completed && (
-        <div className="absolute top-4 right-4 bg-emerald-500 text-white px-3 py-1.5 rounded-full flex items-center gap-2 text-sm font-medium shadow-lg z-10">
-          <CheckCircle2 className="w-4 h-4" />
-          Completado
-        </div>
-      )}
-
-      {/* Controles */}
-      <div className={cn(
-        "absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent transition-opacity duration-300",
-        showControls ? "opacity-100" : "opacity-0"
-      )}>
-        <Progress value={progress} className="h-1.5 mb-3 bg-white/20" />
-        
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-white hover:bg-white/20 h-8 w-8"
-              onClick={togglePlay}
-            >
-              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-white hover:bg-white/20 h-8 w-8"
-              onClick={restart}
-            >
-              <RotateCcw className="w-4 h-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-white hover:bg-white/20 h-8 w-8"
-              onClick={toggleMute}
-            >
-              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            </Button>
+    <div>
+      <div className="relative rounded-xl overflow-hidden bg-black aspect-video">
+        {kind === 'youtube' ? (
+          <div ref={ytHostRef} className="w-full h-full [&_iframe]:w-full [&_iframe]:h-full" />
+        ) : (
+          <video
+            ref={videoRef}
+            src={videoUrl}
+            className="w-full h-full object-contain"
+            controls
+            playsInline
+            controlsList="nodownload noplaybackrate"
+            disablePictureInPicture
+            onLoadedMetadata={() => {
+              readDuration();
+              if (maxPositionRef.current > 0 && videoRef.current) videoRef.current.currentTime = maxPositionRef.current;
+            }}
+            onPlay={() => { playingRef.current = true; lastTimeRef.current = getTime(); }}
+            onPause={() => { playingRef.current = false; sendHeartbeat(); }}
+            onEnded={() => { playingRef.current = false; sendHeartbeat(); }}
+            onSeeking={() => guardSkip(getTime())}
+            onRateChange={() => { if (videoRef.current && videoRef.current.playbackRate > 1) videoRef.current.playbackRate = 1; }}
+          />
+        )}
+        {completedBadge}
+        {skipBlocked && (
+          <div className="absolute bottom-16 left-1/2 -translate-x-1/2 bg-black/80 text-white text-sm px-3 py-2 rounded-lg flex items-center gap-2 z-10 pointer-events-none">
+            <Lock className="w-4 h-4" />
+            No puedes adelantar el video hasta completarlo
           </div>
-          
-          <div className="flex items-center gap-3">
-            <span className="text-white/80 text-sm">{Math.round(maxProgress)}% visto</span>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-white hover:bg-white/20 h-8 w-8"
-              onClick={toggleFullscreen}
-            >
-              <Maximize className="w-4 h-4" />
-            </Button>
-          </div>
-        </div>
+        )}
       </div>
-
-      {/* Overlay de play */}
-      {!isPlaying && (
-        <div 
-          className="absolute inset-0 flex items-center justify-center cursor-pointer"
-          onClick={togglePlay}
-        >
-          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center hover:bg-white/30 transition-colors">
-            <Play className="w-8 h-8 text-white ml-1" />
+      {!isCompleted && (
+        <div className="px-4 py-3 bg-slate-50 border-t border-slate-200">
+          <div className="flex items-center justify-between text-sm text-slate-600 mb-2">
+            <span>Tiempo visto: <strong>{formatDuration(watched)}</strong>{duration > 0 && <> de {formatDuration(duration)}</>}</span>
+            <span>{Math.floor(pct)}% · se completa al 90%</span>
           </div>
+          <Progress value={pct} className="h-1.5" />
         </div>
       )}
     </div>

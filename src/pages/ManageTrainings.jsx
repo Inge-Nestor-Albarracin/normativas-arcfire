@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import CompanySelector from '@/components/companies/CompanySelector';
 import CompanyBadges from '@/components/companies/CompanyBadges';
+import { detectVideoDuration, formatDuration, videoKind } from '@/lib/video';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -68,6 +69,7 @@ const emptyTraining = {
   companies: [],
   category: 'induccion',
   duration_minutes: 0,
+  video_duration_seconds: null,
   is_mandatory: true,
   is_active: true,
   order: 0
@@ -85,7 +87,34 @@ export default function ManageTrainings() {
   const [formData, setFormData] = useState(emptyTraining);
   const [isUploading, setIsUploading] = useState(false);
   const [videoSourceType, setVideoSourceType] = useState('link');
+  const [durationStatus, setDurationStatus] = useState('idle');
   const queryClient = useQueryClient();
+
+  // Duración exacta del video: el servidor la usa para validar que el video se vio completo.
+  const videoUrl = formData.video_url;
+  useEffect(() => {
+    if (!isDialogOpen || !videoUrl || !['youtube', 'direct'].includes(videoKind(videoUrl))) {
+      setDurationStatus('idle');
+      return undefined;
+    }
+    let cancelled = false;
+    setDurationStatus('detecting');
+    const timer = setTimeout(async () => {
+      const seconds = await detectVideoDuration(videoUrl);
+      if (cancelled) return;
+      if (seconds > 0) {
+        setFormData((f) => (f.video_url !== videoUrl ? f : {
+          ...f,
+          video_duration_seconds: Math.round(seconds),
+          duration_minutes: f.duration_minutes || Math.ceil(seconds / 60),
+        }));
+        setDurationStatus('ok');
+      } else {
+        setDurationStatus('failed');
+      }
+    }, 800);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [videoUrl, isDialogOpen]);
 
   useEffect(() => {
     const loadUser = async () => {
@@ -146,6 +175,7 @@ export default function ManageTrainings() {
       companies: training.companies || [],
       category: training.category || 'induccion',
       duration_minutes: training.duration_minutes || 0,
+      video_duration_seconds: training.video_duration_seconds || null,
       is_mandatory: training.is_mandatory ?? true,
       is_active: training.is_active ?? true,
       order: training.order || 0
@@ -188,7 +218,7 @@ export default function ManageTrainings() {
     setIsUploading(true);
     try {
       const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
-      setFormData({ ...formData, video_url: file_url });
+      setFormData((f) => ({ ...f, video_url: file_url, video_duration_seconds: null }));
       toast.success('Video subido exitosamente');
     } catch (error) {
       toast.error('Error al subir el video');
@@ -269,7 +299,7 @@ export default function ManageTrainings() {
                       value={videoSourceType}
                       onValueChange={(value) => {
                         setVideoSourceType(value);
-                        setFormData({ ...formData, video_url: '' });
+                        setFormData({ ...formData, video_url: '', video_duration_seconds: null });
                       }}
                     >
                       <SelectTrigger>
@@ -289,7 +319,7 @@ export default function ManageTrainings() {
                       <Input
                         id="video_url"
                         value={formData.video_url}
-                        onChange={(e) => setFormData({ ...formData, video_url: e.target.value })}
+                        onChange={(e) => setFormData({ ...formData, video_url: e.target.value, video_duration_seconds: null })}
                         placeholder="https://www.youtube.com/watch?v=..."
                         required
                       />
@@ -409,6 +439,27 @@ export default function ManageTrainings() {
                         ))}
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  <div className="md:col-span-2 -mt-2">
+                    {durationStatus === 'detecting' && (
+                      <p className="text-xs text-slate-500">Detectando la duración del video…</p>
+                    )}
+                    {durationStatus !== 'detecting' && formData.video_duration_seconds > 0 && (
+                      <p className="text-xs text-emerald-700">
+                        Duración del video: {formatDuration(formData.video_duration_seconds)}. La persona debe ver al menos el 90% (no se puede adelantar).
+                      </p>
+                    )}
+                    {durationStatus === 'failed' && !formData.video_duration_seconds && (
+                      <p className="text-xs text-amber-700">
+                        No se pudo detectar la duración. Revisa que el video sea público o no listado; mientras tanto se usará la duración en minutos.
+                      </p>
+                    )}
+                    {videoKind(formData.video_url) === 'vimeo' && (
+                      <p className="text-xs text-amber-700">
+                        Vimeo no informa el avance: la persona podrá marcarlo como visto cuando pase la duración en minutos. Para seguimiento real usa YouTube o sube el video.
+                      </p>
+                    )}
                   </div>
 
                   <div>

@@ -9,7 +9,7 @@ import { state, reset } from './mock-sdk.mjs';
 
 globalThis.Deno = { env: { get: (k) => (k === 'APP_URL' ? 'https://portal.ejemplo.test' : undefined) } };
 const fns = {};
-for (const n of ['trainingReminder', 'requestNotify', 'evaluationNotify', 'evaluationReminders']) fns[n] = (await import(`./.out/${n}.mjs`)).default;
+for (const n of ['trainingReminder', 'requestNotify', 'evaluationNotify', 'evaluationReminders', 'trainingProgress']) fns[n] = (await import(`./.out/${n}.mjs`)).default;
 const call = async (fn, user, body) => {
   state.user = user;
   const res = await fns[fn](new Request('http://x', { method: 'POST', body: JSON.stringify(body ?? {}) }));
@@ -238,6 +238,125 @@ await test('recordatorios diarios: 3 días esperando → todavía no; usuario no
   await call('evaluationReminders', null, {});
   assert.equal(state.outbox.filter((m) => m.to === ANA.email).length, 0);
   assert.equal((await call('evaluationReminders', ANA, {})).status, 403);
+});
+
+// ---------- Avance de capacitaciones (trainingProgress) ----------
+const ago = (s) => new Date(Date.now() - s * 1000).toISOString();
+const progressDb = () => ({
+  User: [ADMIN, ANA, LUIS],
+  CompanyAccess: [{ user_email: ANA.email, access_level: 'empresa', companies: ['arcfire'] }],
+  Training: [
+    { id: 'yt', title: 'YouTube con encuesta', is_active: true, target_audience: 'todos', companies: ['arcfire'], video_url: 'https://youtu.be/abcdefghijk', video_duration_seconds: 120, form_url: 'https://forms.gle/x' },
+    { id: 'mp4', title: 'Video subido sin encuesta', is_active: true, target_audience: 'todos', companies: ['arcfire'], video_url: 'https://files.test/v.mp4', video_duration_seconds: 100 },
+    { id: 'vim', title: 'Vimeo', is_active: true, target_audience: 'todos', companies: ['arcfire'], video_url: 'https://vimeo.com/123', duration_minutes: 10 },
+    { id: 'old', title: 'Sin duración exacta', is_active: true, target_audience: 'todos', companies: ['arcfire'], video_url: 'https://youtu.be/zzzzzzzzzzz', duration_minutes: 10 },
+    { id: 'tso', title: 'Solo TSO', is_active: true, target_audience: 'todos', companies: ['tso'], video_url: 'https://youtu.be/abcdefghijk', video_duration_seconds: 60 },
+  ],
+  UserProgress: [],
+});
+const prog = () => state.db.UserProgress.find((p) => p.user_email === ANA.email && p.training_id === state.lastTraining);
+const startAs = async (user, id) => { state.lastTraining = id; return call('trainingProgress', user, { action: 'start', training_id: id }); };
+const beat = (id, b) => call('trainingProgress', ANA, { action: 'heartbeat', training_id: id, ...b });
+
+await test('avance: start crea el registro en el servidor; capacitación de otra empresa → 404', async () => {
+  reset(progressDb(), null);
+  const r = await startAs(ANA, 'yt');
+  assert.equal(r.status, 200); assert.equal(r.body.progress.watched_seconds, 0);
+  assert.equal(r.body.progress.trackable, true); assert.equal(r.body.progress.video_duration_seconds, 120);
+  assert.ok(prog().started_at);
+  assert.equal((await startAs(ANA, 'tso')).status, 404);
+  assert.equal((await startAs(LUIS, 'yt')).status, 404, 'sin empresa asignada');
+  assert.equal((await call('trainingProgress', null, { action: 'start', training_id: 'yt' })).status, 401);
+});
+await test('avance: no se puede declarar más tiempo visto que el tiempo real transcurrido', async () => {
+  reset(progressDb(), null);
+  await startAs(ANA, 'yt');
+  const r = await beat('yt', { watched_seconds: 600, position: 115, duration: 120 });
+  assert.ok(r.body.progress.watched_seconds <= 4, `quedó en ${r.body.progress.watched_seconds}`);
+  assert.equal(r.body.progress.video_completed, false);
+});
+await test('avance: cuenta el tiempo real y completa al 90% de la duración', async () => {
+  reset(progressDb(), null);
+  await startAs(ANA, 'yt');
+  prog().last_heartbeat_at = ago(60);
+  let r = await beat('yt', { watched_seconds: 58, position: 58, duration: 120 });
+  assert.equal(r.body.progress.watched_seconds, 58); assert.equal(r.body.progress.video_progress, 48.3);
+  assert.equal(r.body.progress.video_completed, false);
+  prog().last_heartbeat_at = ago(52);
+  r = await beat('yt', { watched_seconds: 109, position: 109, duration: 120 });
+  assert.equal(r.body.progress.video_completed, true);
+  assert.equal(r.body.progress.fully_completed, false, 'tiene encuesta pendiente');
+});
+await test('avance: la duración informada por el navegador no reemplaza la de RRHH', async () => {
+  reset(progressDb(), null);
+  await startAs(ANA, 'yt');
+  prog().last_heartbeat_at = ago(20);
+  const r = await beat('yt', { watched_seconds: 20, position: 20, duration: 20 });
+  assert.equal(r.body.progress.video_completed, false);
+  assert.equal(r.body.progress.video_duration_seconds, 120);
+});
+await test('avance: sin duración exacta, una duración informada sospechosamente corta se ignora', async () => {
+  reset(progressDb(), null);
+  await startAs(ANA, 'old');
+  prog().last_heartbeat_at = ago(10);
+  const r = await beat('old', { watched_seconds: 10, position: 10, duration: 10 });
+  assert.equal(r.body.progress.video_completed, false);
+  assert.equal(r.body.progress.video_duration_seconds, 600);
+});
+await test('avance: sin duración exacta se acepta y se fija la que informa el reproductor si es razonable', async () => {
+  reset(progressDb(), null);
+  await startAs(ANA, 'old');
+  prog().last_heartbeat_at = ago(5);
+  await beat('old', { watched_seconds: 5, position: 5, duration: 540 });
+  assert.equal(prog().video_duration_seconds, 540);
+  prog().last_heartbeat_at = ago(5);
+  await beat('old', { watched_seconds: 10, position: 10, duration: 300 });
+  assert.equal(prog().video_duration_seconds, 540, 'queda fijada, no se puede cambiar después');
+});
+await test('avance: encuesta solo después del video; con encuesta se completa todo', async () => {
+  reset(progressDb(), null);
+  await startAs(ANA, 'yt');
+  let r = await call('trainingProgress', ANA, { action: 'complete_form', training_id: 'yt' });
+  assert.equal(r.status, 409);
+  prog().last_heartbeat_at = ago(115);
+  await beat('yt', { watched_seconds: 112, position: 112, duration: 120 });
+  r = await call('trainingProgress', ANA, { action: 'complete_form', training_id: 'yt' });
+  assert.equal(r.status, 200); assert.equal(r.body.progress.fully_completed, true);
+});
+await test('avance: sin encuesta, completar el video completa la capacitación', async () => {
+  reset(progressDb(), null);
+  await startAs(ANA, 'mp4');
+  prog().last_heartbeat_at = ago(95);
+  const r = await beat('mp4', { watched_seconds: 91, position: 91, duration: 100 });
+  assert.equal(r.body.progress.video_completed, true); assert.equal(r.body.progress.fully_completed, true);
+});
+await test('avance: YouTube o video subido no se pueden marcar "por tiempo"', async () => {
+  reset(progressDb(), null);
+  await startAs(ANA, 'yt');
+  assert.equal((await call('trainingProgress', ANA, { action: 'complete_timed', training_id: 'yt' })).status, 409);
+});
+await test('avance: Vimeo se marca como visto solo cuando pasa el 90% de la duración desde que lo abrió', async () => {
+  reset(progressDb(), null);
+  await startAs(ANA, 'vim');
+  let r = await call('trainingProgress', ANA, { action: 'complete_timed', training_id: 'vim' });
+  assert.equal(r.status, 409); assert.ok(r.body.remaining_seconds > 500);
+  prog().started_at = ago(9 * 60);
+  r = await call('trainingProgress', ANA, { action: 'complete_timed', training_id: 'vim' });
+  assert.equal(r.status, 200); assert.equal(r.body.progress.video_completed, true);
+});
+await test('avance: reabrir la página no regala tiempo (el reloj se reinicia en cada visita)', async () => {
+  reset(progressDb(), null);
+  await startAs(ANA, 'yt');
+  prog().last_heartbeat_at = ago(3600);
+  await startAs(ANA, 'yt');
+  const r = await beat('yt', { watched_seconds: 3000, position: 100, duration: 120 });
+  assert.ok(r.body.progress.watched_seconds <= 4);
+});
+await test('avance: acción desconocida → 400; heartbeat sin abrir antes → 409', async () => {
+  reset(progressDb(), null);
+  state.lastTraining = 'yt';
+  assert.equal((await beat('yt', { watched_seconds: 1 })).status, 409);
+  assert.equal((await call('trainingProgress', ANA, { action: 'hack', training_id: 'yt' })).status, 400);
 });
 
 console.log(results.join('\n'));

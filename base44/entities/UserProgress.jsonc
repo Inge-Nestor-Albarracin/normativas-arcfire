@@ -52,6 +52,30 @@
       "type": "string",
       "format": "date-time",
       "description": "\u00daltima vez que vio el video"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Primera vez que abri\u00f3 la capacitaci\u00f3n (servidor)."
+    },
+    "last_heartbeat_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\u00daltimo registro de avance del reproductor (servidor)."
+    },
+    "watched_seconds": {
+      "type": "number",
+      "default": 0,
+      "description": "Segundos realmente reproducidos, validados por el servidor."
+    },
+    "max_position": {
+      "type": "number",
+      "default": 0,
+      "description": "Segundo m\u00e1s avanzado alcanzado viendo el video."
+    },
+    "video_duration_seconds": {
+      "type": "number",
+      "description": "Duraci\u00f3n usada para calcular el avance (se fija la primera vez)."
     }
   },
   "required": [
@@ -59,7 +83,11 @@
     "training_id"
   ],
   "rls": {
-    "create": true,
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
     "read": {
       "$or": [
         {
@@ -73,16 +101,9 @@
       ]
     },
     "update": {
-      "$or": [
-        {
-          "data.user_email": "{{user.email}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "delete": {
       "user_condition": {

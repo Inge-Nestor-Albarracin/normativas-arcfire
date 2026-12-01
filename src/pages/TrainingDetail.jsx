@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { fetchCompanyTraining } from '@/api/companyContent';
+import { startTraining, sendTrainingHeartbeat, completeTimedVideo, completeTrainingForm } from '@/api/trainingProgress';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,15 +13,14 @@ import {
   CheckCircle2, 
   ExternalLink,
   Clock,
-  AlertTriangle,
-  RefreshCw
+  Timer
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import VideoPlayer from '@/components/training/VideoPlayer';
 import ChecklistItem from '@/components/training/ChecklistItem';
-import { cn } from "@/lib/utils";
 import { toast } from 'sonner';
+import { formatDuration } from '@/lib/video';
 
 const categoryLabels = {
   induccion: 'Inducción',
@@ -37,8 +37,6 @@ export default function TrainingDetail() {
   const queryClient = useQueryClient();
   
   const [user, setUser] = useState(null);
-  const [showFormModal, setShowFormModal] = useState(false);
-  const lastSaveTimeRef = useRef(0);
 
   useEffect(() => {
     const loadUser = async () => {
@@ -55,81 +53,56 @@ export default function TrainingDetail() {
     enabled: !!trainingId
   });
 
-  const { data: progressData } = useQuery({
-    queryKey: ['progress', user?.email, trainingId],
-    queryFn: async () => {
-      const progress = await base44.entities.UserProgress.filter({ 
-        user_email: user?.email,
-        training_id: trainingId
-      });
-      return progress[0];
-    },
-    enabled: !!user?.email && !!trainingId
+  // Al abrir la capacitación el servidor crea (o devuelve) el avance y abre su reloj.
+  const progressKey = ['training-progress', user?.email, trainingId];
+  const { data: progressData, isError: progressError } = useQuery({
+    queryKey: progressKey,
+    queryFn: () => startTraining(trainingId),
+    enabled: !!user?.email && !!trainingId && !!training,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
   });
 
-  const updateProgressMutation = useMutation({
-    mutationFn: async (data) => {
-      // Always look up the existing record to prevent duplicates
-      const existing = await base44.entities.UserProgress.filter({
-        user_email: user.email,
-        training_id: trainingId
-      });
-      if (existing.length > 0) {
-        return base44.entities.UserProgress.update(existing[0].id, data);
-      }
-      return base44.entities.UserProgress.create({
-        user_email: user.email,
-        user_name: user.full_name,
-        training_id: trainingId,
-        training_title: training?.title,
-        ...data
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries(['progress']);
-    },
+  const applyProgress = useCallback((progress) => {
+    if (!progress) return;
+    const wasCompleted = queryClient.getQueryData(progressKey)?.video_completed;
+    queryClient.setQueryData(progressKey, progress);
+    queryClient.invalidateQueries({ queryKey: ['progress'] });
+    if (progress.video_completed && !wasCompleted) toast.success('¡Video completado!');
+  }, [queryClient, user?.email, trainingId]);
+
+  const handleHeartbeat = useCallback((beat) => {
+    sendTrainingHeartbeat(trainingId, beat).then(applyProgress).catch((error) => {
+      console.error('trainingProgress heartbeat:', error);
+    });
+  }, [trainingId, applyProgress]);
+
+  const timedCompleteMutation = useMutation({
+    mutationFn: () => completeTimedVideo(trainingId),
+    onSuccess: applyProgress,
     onError: (error) => {
-      toast.error('Error al guardar el progreso. Intenta de nuevo.');
-      console.error('Progress mutation error:', error);
+      toast.error(error.remainingSeconds
+        ? `Aún no termina el tiempo del video. Faltan ${formatDuration(error.remainingSeconds)}.`
+        : error.message);
     }
   });
 
-  const handleVideoProgress = useCallback((percentage) => {
-    // Debounce: save at most every 5 seconds (except at completion)
-    const now = Date.now();
-    if (percentage < 90 && now - lastSaveTimeRef.current < 5000) return;
-    lastSaveTimeRef.current = now;
+  const formMutation = useMutation({
+    mutationFn: () => completeTrainingForm(trainingId),
+    onSuccess: (progress) => { applyProgress(progress); toast.success('¡Capacitación completada!'); },
+    onError: (error) => toast.error(error.message)
+  });
 
-    const updateData = {
-      video_progress: percentage,
-      last_watched: new Date().toISOString()
-    };
-    // Auto-complete at 90%
-    if (percentage >= 90) {
-      updateData.video_completed = true;
-      updateData.video_completed_date = new Date().toISOString();
-    }
-    updateProgressMutation.mutate(updateData);
-  }, [updateProgressMutation]);
+  if ((!isLoading && !training) || progressError) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 text-center px-4">
+        <p className="text-slate-600">No se pudo abrir esta capacitación o no está disponible para ti.</p>
+        <Link to={createPageUrl('Home')} className="text-red-600 hover:underline">Volver a capacitaciones</Link>
+      </div>
+    );
+  }
 
-  const handleVideoComplete = useCallback(() => {
-    updateProgressMutation.mutate({
-      video_completed: true,
-      video_completed_date: new Date().toISOString(),
-      video_progress: 100
-    });
-  }, [updateProgressMutation]);
-
-  const handleMarkFormCompleted = () => {
-    updateProgressMutation.mutate({
-      form_submitted: true,
-      form_submitted_date: new Date().toISOString(),
-      fully_completed: progressData?.video_completed || false
-    });
-    setShowFormModal(false);
-  };
-
-  if (isLoading || !training) {
+  if (isLoading || !training || !progressData) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
@@ -139,7 +112,7 @@ export default function TrainingDetail() {
 
   const videoCompleted = progressData?.video_completed || false;
   const formSubmitted = progressData?.form_submitted || false;
-  const fullyCompleted = videoCompleted && formSubmitted;
+  const fullyCompleted = !!progressData.fully_completed;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
@@ -192,10 +165,11 @@ export default function TrainingDetail() {
               <CardContent className="p-0">
                 <VideoPlayer
                   videoUrl={training.video_url}
-                  onProgressUpdate={handleVideoProgress}
-                  onComplete={handleVideoComplete}
-                  initialProgress={progressData?.video_progress || 0}
+                  initialWatched={progressData.watched_seconds || 0}
+                  initialMaxPosition={progressData.max_position || 0}
+                  durationHint={progressData.video_duration_seconds}
                   isCompleted={videoCompleted}
+                  onHeartbeat={handleHeartbeat}
                 />
               </CardContent>
             </Card>
@@ -211,28 +185,27 @@ export default function TrainingDetail() {
               </Card>
             )}
 
-            {/* Instrucciones para YouTube */}
-            {training.video_url?.includes('youtube') && (
+            {!progressData.trackable && !videoCompleted && (
               <Card className="border-amber-200 bg-amber-50">
                 <CardContent className="py-4">
                   <div className="flex items-start gap-3">
-                    <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                    <Timer className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
                     <div>
-                      <p className="font-medium text-amber-800">Importante</p>
+                      <p className="font-medium text-amber-800">Este video no informa tu avance</p>
                       <p className="text-sm text-amber-700 mt-1">
-                        Para videos de YouTube, debes marcar manualmente cuando hayas visto al menos el 90% del contenido.
+                        Podrás marcarlo como visto cuando haya pasado su duración
+                        {progressData.video_duration_seconds ? ` (${formatDuration(progressData.video_duration_seconds)})` : ''} desde que abriste la capacitación.
                       </p>
-                      {!videoCompleted && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="mt-3 border-amber-300 text-amber-700 hover:bg-amber-100"
-                          onClick={handleVideoComplete}
-                        >
-                          <CheckCircle2 className="w-4 h-4 mr-2" />
-                          Marcar video como visto
-                        </Button>
-                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="mt-3 border-amber-300 text-amber-700 hover:bg-amber-100"
+                        onClick={() => timedCompleteMutation.mutate()}
+                        disabled={timedCompleteMutation.isPending}
+                      >
+                        <CheckCircle2 className="w-4 h-4 mr-2" />
+                        Marcar video como visto
+                      </Button>
                     </div>
                   </div>
                 </CardContent>
@@ -287,7 +260,8 @@ export default function TrainingDetail() {
                         <Button
                           variant="outline"
                           className="w-full"
-                          onClick={handleMarkFormCompleted}
+                          onClick={() => formMutation.mutate()}
+                          disabled={formMutation.isPending}
                         >
                           <CheckCircle2 className="w-4 h-4 mr-2" />
                           Ya completé la encuesta
@@ -315,6 +289,10 @@ export default function TrainingDetail() {
                     <p>
                       <span className="font-medium">Progreso video:</span>{' '}
                       {Math.round(progressData.video_progress || 0)}%
+                    </p>
+                    <p>
+                      <span className="font-medium">Tiempo visto:</span>{' '}
+                      {formatDuration(progressData.watched_seconds)}
                     </p>
                     {progressData.last_watched && (
                       <p>

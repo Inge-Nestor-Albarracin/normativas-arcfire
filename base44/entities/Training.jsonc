@@ -71,6 +71,10 @@
         ]
       },
       "description": "Empresas que pueden ver este contenido. Sin empresas solo lo ve un administrador."
+    },
+    "video_duration_seconds": {
+      "type": "number",
+      "description": "Duraci\u00f3n exacta del video en segundos (detectada al guardar)."
     }
   },
   "required": [
