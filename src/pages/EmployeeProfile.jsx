@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { parseDateOnly } from '@/lib/dates';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -439,7 +440,7 @@ export default function EmployeeProfile() {
                       ${(() => {
                         const now = new Date();
                         return myInvoices.filter(inv => {
-                          const d = new Date(inv.date || inv.created_date);
+                          const d = parseDateOnly(inv.date) || new Date(inv.created_date);
                           return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
                         }).reduce((s, i) => s + (Number(i.total) || 0), 0).toLocaleString('es-CO');
                       })()}

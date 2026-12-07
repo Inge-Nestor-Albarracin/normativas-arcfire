@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileText, Plus, Clock, CheckCircle2, XCircle, Calendar, User, MessageSquare, Upload, Image as ImageIcon, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from "@/lib/utils";
+import { formatDateRange, daysInRange } from '@/lib/dates';
 
 const IMAGE_EXT = /\.(jpg|jpeg|png|gif|webp)$/i;
 
@@ -140,6 +141,10 @@ export default function Requests() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (formData.start_date && formData.end_date && formData.end_date < formData.start_date) {
+      toast.error('La fecha fin no puede ser anterior a la fecha inicio.');
+      return;
+    }
     if (editingRequest) {
       editMutation.mutate({ id: editingRequest.id, data: formData });
     } else {
@@ -196,8 +201,7 @@ export default function Requests() {
                   {request.start_date && (
                     <div className="text-sm text-slate-600">
                       <Calendar className="w-3 h-3 inline mr-1" />
-                      {new Date(request.start_date).toLocaleDateString('es-ES')}
-                      {request.end_date && ` - ${new Date(request.end_date).toLocaleDateString('es-ES')}`}
+                      {formatDateRange(request.start_date, request.end_date)}
                     </div>
                   )}
                 </TableCell>
@@ -293,13 +297,19 @@ export default function Requests() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label>Fecha inicio</Label>
-                  <Input type="date" value={formData.start_date} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, start_date: v })); }} />
+                  <Input type="date" value={formData.start_date} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, start_date: v, end_date: !prev.end_date || prev.end_date < v ? v : prev.end_date })); }} />
                 </div>
                 <div>
                   <Label>Fecha fin</Label>
-                  <Input type="date" value={formData.end_date} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, end_date: v })); }} />
+                  <Input type="date" value={formData.end_date} min={formData.start_date || undefined} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, end_date: v })); }} />
                 </div>
               </div>
+              {formData.start_date && (
+                <p className="text-sm text-slate-600 -mt-2">
+                  Solicitas: <strong>{formatDateRange(formData.start_date, formData.end_date)}</strong>
+                  {daysInRange(formData.start_date, formData.end_date) > 0 && ` (${daysInRange(formData.start_date, formData.end_date)} ${daysInRange(formData.start_date, formData.end_date) === 1 ? 'día' : 'días'})`}
+                </p>
+              )}
               <div>
                 <Label>Adjuntar documento/foto (opcional)</Label>
                 <div className="mt-2">
@@ -349,8 +359,10 @@ export default function Requests() {
                     <div>
                       <Label className="text-base font-semibold">Periodo solicitado</Label>
                       <p className="mt-1 text-slate-700">
-                        {responseDialog.start_date && new Date(responseDialog.start_date).toLocaleDateString('es-ES')}
-                        {responseDialog.end_date && ` - ${new Date(responseDialog.end_date).toLocaleDateString('es-ES')}`}
+                        {formatDateRange(responseDialog.start_date, responseDialog.end_date)}
+                        {daysInRange(responseDialog.start_date, responseDialog.end_date) > 0 && (
+                          <span className="text-slate-500"> ({daysInRange(responseDialog.start_date, responseDialog.end_date)} {daysInRange(responseDialog.start_date, responseDialog.end_date) === 1 ? 'día' : 'días'})</span>
+                        )}
                       </p>
                     </div>
                   )}
