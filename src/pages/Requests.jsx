@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,6 +15,7 @@ import { FileText, Plus, Clock, CheckCircle2, XCircle, Calendar, User, MessageSq
 import { toast } from 'sonner';
 import { cn } from "@/lib/utils";
 import { formatDateRange, daysInRange } from '@/lib/dates';
+import { REQUEST_GROUPS, REQUEST_TYPES, requestTypeLabel, requestTypeHint, matchesRequestFilter } from '@/lib/requestTypes';
 
 const IMAGE_EXT = /\.(jpg|jpeg|png|gif|webp)$/i;
 
@@ -53,14 +54,13 @@ function RequestAttachment({ uri, legacyUrl }) {
   );
 }
 
-const requestTypes = [
-  { value: 'dia_libre', label: 'Día libre / Vacaciones' },
-  { value: 'horas_extra', label: 'Horas extra' },
-  { value: 'asistencia_medica', label: 'Asistencia médica' },
-  { value: 'falta_justificada', label: 'Falta justificada' },
-  { value: 'permiso_personal', label: 'Permiso personal' },
-  { value: 'otro', label: 'Otro' }
-];
+// Opciones agrupadas para los selectores de tipo de solicitud.
+const typeOptions = (types = REQUEST_TYPES) => REQUEST_GROUPS.map((g) => (
+  <SelectGroup key={g.value}>
+    <SelectLabel>{g.label}</SelectLabel>
+    {types.filter((t) => t.group === g.value).map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+  </SelectGroup>
+));
 
 const statusColors = {
   pendiente: 'bg-yellow-100 text-yellow-700 border-yellow-200',
@@ -69,7 +69,7 @@ const statusColors = {
 };
 const statusLabels = { pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada' };
 
-const emptyForm = { request_type: 'dia_libre', subject: '', description: '', start_date: '', end_date: '', attachment_url: '', attachment_uri: '' };
+const emptyForm = { request_type: '', subject: '', description: '', start_date: '', end_date: '', attachment_url: '', attachment_uri: '' };
 
 export default function Requests() {
   const [user, setUser] = useState(null);
@@ -79,6 +79,7 @@ export default function Requests() {
   const [responseNotes, setResponseNotes] = useState('');
   const [formData, setFormData] = useState(emptyForm);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const [typeFilter, setTypeFilter] = useState('all');
   const queryClient = useQueryClient();
 
   useEffect(() => { base44.auth.me().then(setUser); }, []);
@@ -141,6 +142,10 @@ export default function Requests() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!formData.request_type) {
+      toast.error('Selecciona el tipo de solicitud.');
+      return;
+    }
     if (formData.start_date && formData.end_date && formData.end_date < formData.start_date) {
       toast.error('La fecha fin no puede ser anterior a la fecha inicio.');
       return;
@@ -160,9 +165,11 @@ export default function Requests() {
 
   const closeFormDialog = () => { setIsDialogOpen(false); setEditingRequest(null); setFormData(emptyForm); };
 
-  const pendingRequests = requests.filter(r => r.status === 'pendiente');
-  const approvedRequests = requests.filter(r => r.status === 'aprobada');
-  const rejectedRequests = requests.filter(r => r.status === 'rechazada');
+  // El filtro por tipo o categoría aplica a todas las pestañas y contadores.
+  const visibleRequests = requests.filter(r => matchesRequestFilter(r, typeFilter));
+  const pendingRequests = visibleRequests.filter(r => r.status === 'pendiente');
+  const approvedRequests = visibleRequests.filter(r => r.status === 'aprobada');
+  const rejectedRequests = visibleRequests.filter(r => r.status === 'rechazada');
 
   const renderTable = (list) => (
     <Card className="border-slate-200 shadow-sm">
@@ -194,7 +201,7 @@ export default function Requests() {
                   </TableCell>
                 )}
                 <TableCell>
-                  <Badge variant="outline" className="text-xs">{requestTypes.find(t => t.value === request.request_type)?.label}</Badge>
+                  <Badge variant="outline" className="text-xs">{requestTypeLabel(request.request_type)}</Badge>
                 </TableCell>
                 <TableCell className="font-medium">{request.subject}</TableCell>
                 <TableCell>
@@ -257,17 +264,37 @@ export default function Requests() {
           <Card className="border-slate-200"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-slate-600">Rechazadas</p><p className="text-2xl font-bold text-slate-900">{rejectedRequests.length}</p></div><div className="w-12 h-12 rounded-lg bg-red-100 flex items-center justify-center"><XCircle className="w-6 h-6 text-red-600" /></div></div></CardContent></Card>
         </div>
 
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+          <Label className="text-sm text-slate-600 shrink-0">Filtrar por tipo</Label>
+          <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <SelectTrigger className="w-full sm:w-80 bg-white"><SelectValue /></SelectTrigger>
+            <SelectContent className="max-h-80">
+              <SelectItem value="all">Todos los tipos</SelectItem>
+              <SelectSeparator />
+              <SelectGroup>
+                <SelectLabel>Categorías</SelectLabel>
+                {REQUEST_GROUPS.map((g) => <SelectItem key={g.value} value={`group:${g.value}`}>{g.label} (todas)</SelectItem>)}
+              </SelectGroup>
+              <SelectSeparator />
+              {typeOptions()}
+            </SelectContent>
+          </Select>
+          {typeFilter !== 'all' && (
+            <Button variant="ghost" size="sm" onClick={() => setTypeFilter('all')}>Quitar filtro</Button>
+          )}
+        </div>
+
         <Tabs defaultValue="pendientes" className="space-y-6">
           <TabsList className="bg-white border border-gray-200 p-1 rounded-lg w-full flex overflow-x-auto">
             <TabsTrigger value="pendientes" className="flex-1 min-w-0 text-xs sm:text-sm rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">Pendientes ({pendingRequests.length})</TabsTrigger>
             <TabsTrigger value="aprobadas" className="flex-1 min-w-0 text-xs sm:text-sm rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">Aprobadas ({approvedRequests.length})</TabsTrigger>
             <TabsTrigger value="rechazadas" className="flex-1 min-w-0 text-xs sm:text-sm rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">Rechazadas ({rejectedRequests.length})</TabsTrigger>
-            <TabsTrigger value="todas" className="flex-1 min-w-0 text-xs sm:text-sm rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">Todas ({requests.length})</TabsTrigger>
+            <TabsTrigger value="todas" className="flex-1 min-w-0 text-xs sm:text-sm rounded-md data-[state=active]:bg-red-600 data-[state=active]:text-white">Todas ({visibleRequests.length})</TabsTrigger>
           </TabsList>
           <TabsContent value="pendientes">{renderTable(pendingRequests)}</TabsContent>
           <TabsContent value="aprobadas">{renderTable(approvedRequests)}</TabsContent>
           <TabsContent value="rechazadas">{renderTable(rejectedRequests)}</TabsContent>
-          <TabsContent value="todas">{renderTable(requests)}</TabsContent>
+          <TabsContent value="todas">{renderTable(visibleRequests)}</TabsContent>
         </Tabs>
 
         {/* Form Dialog (nueva + editar) */}
@@ -279,16 +306,19 @@ export default function Requests() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <Label>Tipo de solicitud *</Label>
-                <Select value={formData.request_type} onValueChange={(v) => setFormData(prev => ({ ...prev, request_type: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {requestTypes.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+                <Select value={formData.request_type} onValueChange={(v) => setFormData(prev => ({ ...prev, request_type: v, subject: prev.subject || requestTypeLabel(v) }))}>
+                  <SelectTrigger><SelectValue placeholder="Selecciona el tipo de permiso o solicitud" /></SelectTrigger>
+                  <SelectContent className="max-h-80">
+                    {typeOptions()}
                   </SelectContent>
                 </Select>
+                {requestTypeHint(formData.request_type) && (
+                  <p className="text-xs text-amber-700 mt-1">{requestTypeHint(formData.request_type)}</p>
+                )}
               </div>
               <div>
                 <Label>Asunto *</Label>
-                <Input value={formData.subject} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, subject: v })); }} placeholder="Ej: Solicitud de vacaciones" required />
+                <Input value={formData.subject} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, subject: v })); }} placeholder="Ej: Vacaciones de fin de año" required />
               </div>
               <div>
                 <Label>Descripción *</Label>
@@ -349,7 +379,7 @@ export default function Requests() {
                 <div className="space-y-4 px-6 py-6 overflow-y-auto">
                   <div className="grid grid-cols-2 gap-4 p-4 bg-slate-50 rounded-lg">
                     <div><p className="text-sm text-slate-600">Solicitante</p><p className="font-medium">{responseDialog.employee_name}</p></div>
-                    <div><p className="text-sm text-slate-600">Tipo</p><p className="font-medium">{requestTypes.find(t => t.value === responseDialog.request_type)?.label}</p></div>
+                    <div><p className="text-sm text-slate-600">Tipo</p><p className="font-medium">{requestTypeLabel(responseDialog.request_type)}</p></div>
                     <div><p className="text-sm text-slate-600">Estado</p><Badge className={cn("border mt-1", statusColors[responseDialog.status])}>{statusLabels[responseDialog.status]}</Badge></div>
                     <div><p className="text-sm text-slate-600">Fecha solicitud</p><p className="font-medium">{new Date(responseDialog.created_date).toLocaleDateString('es-ES')}</p></div>
                   </div>

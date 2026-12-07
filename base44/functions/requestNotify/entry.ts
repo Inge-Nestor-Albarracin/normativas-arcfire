@@ -8,13 +8,30 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 
 const COMPANY_LABELS: Record<string, string> = { arcfire: 'ARCFIRE', wetracking: 'WeTracking', tso: 'TSO' };
 const ALL_COMPANIES = Object.keys(COMPANY_LABELS);
+// Copia de src/lib/requestTypes.js (las funciones no importan código del frontend).
 const REQUEST_TYPES: Record<string, string> = {
-  dia_libre: 'Día libre / Vacaciones',
-  horas_extra: 'Horas extra',
-  asistencia_medica: 'Asistencia médica',
-  falta_justificada: 'Falta justificada',
-  permiso_personal: 'Permiso personal',
-  otro: 'Otro',
+  incapacidad: "Incapacidad médica",
+  incapacidad_laboral: "Incapacidad por accidente de trabajo",
+  asistencia_medica: "Cita médica u odontológica",
+  acompanamiento_medico: "Acompañamiento médico a un familiar",
+  licencia_maternidad: "Licencia de maternidad",
+  licencia_paternidad: "Licencia de paternidad",
+  licencia_luto: "Licencia por luto",
+  calamidad_domestica: "Calamidad doméstica",
+  licencia_no_remunerada: "Licencia no remunerada",
+  vacaciones: "Vacaciones",
+  dia_libre: "Día libre / compensatorio",
+  dia_cumpleanos: "Día de cumpleaños",
+  permiso_personal: "Permiso personal",
+  votaciones: "Votaciones (descanso compensatorio)",
+  jurado_votacion: "Jurado de votación",
+  diligencia_judicial: "Citación judicial o legal",
+  estudio: "Estudio o examen académico",
+  matrimonio: "Matrimonio",
+  tramite_personal: "Trámite personal (banco, notaría, documentos)",
+  horas_extra: "Horas extra",
+  falta_justificada: "Falta justificada",
+  otro: "Otro",
 };
 
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));

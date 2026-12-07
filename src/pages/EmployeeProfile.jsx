@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { parseDateOnly } from '@/lib/dates';
+import { requestTypeLabel } from '@/lib/requestTypes';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -147,14 +148,6 @@ export default function EmployeeProfile() {
     if (t.date) debtByDate[t.date] = (debtByDate[t.date] || 0) + t.minutes;
   });
 
-  const requestTypeLabels = {
-    dia_libre: 'Día libre',
-    horas_extra: 'Horas extra',
-    asistencia_medica: 'Asistencia médica',
-    falta_justificada: 'Falta justificada',
-    permiso_personal: 'Permiso personal',
-    otro: 'Otro'
-  };
 
   const statusColors = {
     pendiente: 'bg-yellow-100 text-yellow-700',
@@ -301,7 +294,7 @@ export default function EmployeeProfile() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-medium text-slate-800">{req.subject}</span>
-                            <Badge variant="outline" className="text-xs">{requestTypeLabels[req.request_type] || req.request_type}</Badge>
+                            <Badge variant="outline" className="text-xs">{requestTypeLabel(req.request_type)}</Badge>
                           </div>
                           <p className="text-sm text-slate-500 mt-0.5 line-clamp-1">{req.description}</p>
                           {(req.start_date || req.end_date) && (

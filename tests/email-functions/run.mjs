@@ -149,7 +149,7 @@ await test('capacitaciones: persona inexistente → 404; correo inválido → 40
 const requestDb = (extra = {}) => ({
   User: [ADMIN, ANA],
   CompanyAccess: [{ user_email: ANA.email, access_level: 'mixto', companies: ['arcfire', 'tso'] }],
-  Request: [{ id: 'r1', employee_email: ANA.email, employee_name: ANA.full_name, request_type: 'dia_libre', subject: 'Vacaciones diciembre', start_date: '2026-12-20', end_date: '2026-12-27', status: 'aprobada', response_notes: 'Disfruta.\n<b>ok</b>', ...extra }],
+  Request: [{ id: 'r1', employee_email: ANA.email, employee_name: ANA.full_name, request_type: 'vacaciones', subject: 'Vacaciones diciembre', start_date: '2026-12-20', end_date: '2026-12-27', status: 'aprobada', response_notes: 'Disfruta.\n<b>ok</b>', ...extra }],
 });
 await test('solicitudes: un usuario normal no puede disparar el aviso (403)', async () => {
   reset(requestDb(), null);
@@ -164,7 +164,7 @@ await test('solicitudes: aprobada → correo a la persona con fechas y comentari
   assert.equal(m.to, ANA.email);
   assert.equal(m.subject, 'Tu solicitud fue aprobada - Vacaciones diciembre');
   assert.ok(m.body.includes('20/12/2026 al 27/12/2026'));
-  assert.ok(m.body.includes('Día libre / Vacaciones'));
+  assert.ok(m.body.includes('<strong>Tipo:</strong> Vacaciones<br>'));
   assert.ok(m.body.includes('Disfruta.<br>&lt;b&gt;ok&lt;/b&gt;'));
   assert.ok(m.body.includes('ARCFIRE · TSO · GESTIÓN HUMANA'));
   assert.equal(state.db.Request[0].notified_status, 'aprobada');
