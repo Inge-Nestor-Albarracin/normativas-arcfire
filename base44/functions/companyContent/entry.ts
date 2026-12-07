@@ -62,6 +62,18 @@ export default async function (req) {
         return json({ items: items.filter((d) => visibleTo(d, user, access)) });
       }
 
+      case 'news': {
+        // Noticias publicadas de las empresas de la persona; sin empresas = para todas.
+        const items = await base44.asServiceRole.entities.NewsPost.list('-created_date', MAX_RECORDS);
+        const visible = items.filter((n) => {
+          if (access.is_admin) return true;
+          if (n.is_published === false) return false;
+          const companies = n.companies || [];
+          return companies.length === 0 || companies.some((c) => access.companies.includes(c));
+        });
+        return json({ items: visible });
+      }
+
       default:
         return json({ error: 'Acción no válida.' }, 400);
     }

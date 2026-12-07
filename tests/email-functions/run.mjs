@@ -9,7 +9,7 @@ import { state, reset } from './mock-sdk.mjs';
 
 globalThis.Deno = { env: { get: (k) => (k === 'APP_URL' ? 'https://portal.ejemplo.test' : undefined) } };
 const fns = {};
-for (const n of ['trainingReminder', 'requestNotify', 'evaluationNotify', 'evaluationReminders', 'trainingProgress']) fns[n] = (await import(`./.out/${n}.mjs`)).default;
+for (const n of ['trainingReminder', 'requestNotify', 'evaluationNotify', 'evaluationReminders', 'trainingProgress', 'companyContent']) fns[n] = (await import(`./.out/${n}.mjs`)).default;
 const call = async (fn, user, body) => {
   state.user = user;
   const res = await fns[fn](new Request('http://x', { method: 'POST', body: JSON.stringify(body ?? {}) }));
@@ -357,6 +357,34 @@ await test('avance: acción desconocida → 400; heartbeat sin abrir antes → 4
   state.lastTraining = 'yt';
   assert.equal((await beat('yt', { watched_seconds: 1 })).status, 409);
   assert.equal((await call('trainingProgress', ANA, { action: 'hack', training_id: 'yt' })).status, 400);
+});
+
+// ---------- Tablón de noticias (companyContent: news) ----------
+const newsDb = () => ({
+  User: [ADMIN, ANA, LUIS],
+  CompanyAccess: [{ user_email: ANA.email, access_level: 'empresa', companies: ['arcfire'] }],
+  NewsPost: [
+    { id: 'n-all', title: 'Para todas', companies: [], is_published: true, created_date: '2026-12-01T10:00:00Z' },
+    { id: 'n-arc', title: 'Solo Arcfire', companies: ['arcfire'], is_published: true, created_date: '2026-12-02T10:00:00Z' },
+    { id: 'n-tso', title: 'Solo TSO', companies: ['tso'], is_published: true, created_date: '2026-12-03T10:00:00Z' },
+    { id: 'n-hidden', title: 'Borrador', companies: [], is_published: false, created_date: '2026-12-04T10:00:00Z' },
+  ],
+});
+const newsIds = (r) => r.body.items.map((n) => n.id).sort().join(',');
+await test('noticias: la persona ve las de su empresa y las generales, no las de otra empresa ni las ocultas', async () => {
+  reset(newsDb(), null);
+  const r = await call('companyContent', ANA, { action: 'news' });
+  assert.equal(r.status, 200);
+  assert.equal(newsIds(r), 'n-all,n-arc');
+});
+await test('noticias: sin empresa asignada solo ve las generales', async () => {
+  reset(newsDb(), null);
+  assert.equal(newsIds(await call('companyContent', LUIS, { action: 'news' })), 'n-all');
+});
+await test('noticias: admin ve todas (incluidas ocultas); sin sesión → 401', async () => {
+  reset(newsDb(), null);
+  assert.equal(newsIds(await call('companyContent', ADMIN, { action: 'news' })), 'n-all,n-arc,n-hidden,n-tso');
+  assert.equal((await call('companyContent', null, { action: 'news' })).status, 401);
 });
 
 console.log(results.join('\n'));

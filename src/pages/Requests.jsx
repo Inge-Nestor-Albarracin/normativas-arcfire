@@ -14,7 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileText, Plus, Clock, CheckCircle2, XCircle, Calendar, User, MessageSquare, Upload, Image as ImageIcon, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from "@/lib/utils";
-import { formatDateRange, daysInRange } from '@/lib/dates';
+import { formatDateRange, daysInRange, monthLabel, monthsOfRange } from '@/lib/dates';
 import { REQUEST_GROUPS, REQUEST_TYPES, requestTypeLabel, requestTypeHint, matchesRequestFilter } from '@/lib/requestTypes';
 
 const IMAGE_EXT = /\.(jpg|jpeg|png|gif|webp)$/i;
@@ -80,6 +80,9 @@ export default function Requests() {
   const [formData, setFormData] = useState(emptyForm);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [typeFilter, setTypeFilter] = useState('all');
+  const [employeeFilter, setEmployeeFilter] = useState('all');
+  const [monthFilter, setMonthFilter] = useState('all');
+  const [search, setSearch] = useState('');
   const queryClient = useQueryClient();
 
   useEffect(() => { base44.auth.me().then(setUser); }, []);
@@ -165,8 +168,24 @@ export default function Requests() {
 
   const closeFormDialog = () => { setIsDialogOpen(false); setEditingRequest(null); setFormData(emptyForm); };
 
-  // El filtro por tipo o categoría aplica a todas las pestañas y contadores.
-  const visibleRequests = requests.filter(r => matchesRequestFilter(r, typeFilter));
+  // Filtros (tipo, persona, mes y texto): aplican a todas las pestañas y contadores.
+  const requestMonths = (r) => monthsOfRange(r.start_date, r.end_date, r.created_date);
+  const monthOptions = [...new Set(requests.flatMap(requestMonths))].sort().reverse();
+  const employeeOptions = Object.values(requests.reduce((acc, r) => {
+    const key = (r.employee_email || '').toLowerCase();
+    if (key && !acc[key]) acc[key] = { email: key, name: r.employee_name || r.employee_email };
+    return acc;
+  }, {})).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  const searchText = search.trim().toLowerCase();
+  const visibleRequests = requests.filter(r =>
+    matchesRequestFilter(r, typeFilter) &&
+    (employeeFilter === 'all' || (r.employee_email || '').toLowerCase() === employeeFilter) &&
+    (monthFilter === 'all' || requestMonths(r).includes(monthFilter)) &&
+    (!searchText || [r.subject, r.description, r.employee_name, r.employee_email]
+      .some((v) => (v || '').toLowerCase().includes(searchText)))
+  );
+  const filtersActive = typeFilter !== 'all' || employeeFilter !== 'all' || monthFilter !== 'all' || !!searchText;
+  const clearFilters = () => { setTypeFilter('all'); setEmployeeFilter('all'); setMonthFilter('all'); setSearch(''); };
   const pendingRequests = visibleRequests.filter(r => r.status === 'pendiente');
   const approvedRequests = visibleRequests.filter(r => r.status === 'aprobada');
   const rejectedRequests = visibleRequests.filter(r => r.status === 'rechazada');
@@ -234,7 +253,7 @@ export default function Requests() {
               </TableRow>
             ))}
             {list.length === 0 && (
-              <TableRow><TableCell colSpan={isRRHH ? 7 : 6} className="text-center py-8 text-slate-500">No hay solicitudes en esta categoría</TableCell></TableRow>
+              <TableRow><TableCell colSpan={isRRHH ? 7 : 6} className="text-center py-8 text-slate-500">{filtersActive ? 'No hay solicitudes con estos filtros' : 'No hay solicitudes en esta categoría'}</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
@@ -264,10 +283,16 @@ export default function Requests() {
           <Card className="border-slate-200"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-slate-600">Rechazadas</p><p className="text-2xl font-bold text-slate-900">{rejectedRequests.length}</p></div><div className="w-12 h-12 rounded-lg bg-red-100 flex items-center justify-center"><XCircle className="w-6 h-6 text-red-600" /></div></div></CardContent></Card>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
-          <Label className="text-sm text-slate-600 shrink-0">Filtrar por tipo</Label>
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="w-full sm:w-80 bg-white"><SelectValue /></SelectTrigger>
+        <Card className="border-slate-200 mb-4">
+          <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+            <div>
+              <Label className="text-xs text-slate-600">Buscar</Label>
+              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={isRRHH ? 'Asunto, persona o descripción' : 'Asunto o descripción'} className="bg-white" />
+            </div>
+            <div>
+              <Label className="text-xs text-slate-600">Tipo de solicitud</Label>
+              <Select value={typeFilter} onValueChange={setTypeFilter}>
+                <SelectTrigger className="bg-white"><SelectValue /></SelectTrigger>
             <SelectContent className="max-h-80">
               <SelectItem value="all">Todos los tipos</SelectItem>
               <SelectSeparator />
@@ -279,10 +304,37 @@ export default function Requests() {
               {typeOptions()}
             </SelectContent>
           </Select>
-          {typeFilter !== 'all' && (
-            <Button variant="ghost" size="sm" onClick={() => setTypeFilter('all')}>Quitar filtro</Button>
-          )}
-        </div>
+            </div>
+            {isRRHH && (
+              <div>
+                <Label className="text-xs text-slate-600">Persona</Label>
+                <Select value={employeeFilter} onValueChange={setEmployeeFilter}>
+                  <SelectTrigger className="bg-white"><SelectValue /></SelectTrigger>
+                  <SelectContent className="max-h-80">
+                    <SelectItem value="all">Todas las personas</SelectItem>
+                    {employeeOptions.map((p) => <SelectItem key={p.email} value={p.email}>{p.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div>
+              <Label className="text-xs text-slate-600">Mes</Label>
+              <Select value={monthFilter} onValueChange={setMonthFilter}>
+                <SelectTrigger className="bg-white"><SelectValue /></SelectTrigger>
+                <SelectContent className="max-h-80">
+                  <SelectItem value="all">Todos los meses</SelectItem>
+                  {monthOptions.map((m) => <SelectItem key={m} value={m}><span className="capitalize">{monthLabel(m)}</span></SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            {filtersActive && (
+              <div className="sm:col-span-2 lg:col-span-4 flex items-center justify-between text-sm text-slate-600">
+                <span>{visibleRequests.length} de {requests.length} solicitudes</span>
+                <Button variant="ghost" size="sm" onClick={clearFilters}>Quitar filtros</Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         <Tabs defaultValue="pendientes" className="space-y-6">
           <TabsList className="bg-white border border-gray-200 p-1 rounded-lg w-full flex overflow-x-auto">

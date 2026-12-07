@@ -8,7 +8,8 @@
         "administrativo",
         "operativo",
         "jefe_directo",
-        "contable"
+        "contable",
+        "gestion_humana"
       ],
       "description": "Tipo de persona",
       "rls": {

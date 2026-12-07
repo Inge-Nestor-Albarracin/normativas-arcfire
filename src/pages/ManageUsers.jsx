@@ -432,6 +432,7 @@ export default function ManageUsers() {
                       <SelectItem value="operativo">Operativo</SelectItem>
                       <SelectItem value="jefe_directo">Jefe Directo</SelectItem>
                       <SelectItem value="contable">Contable</SelectItem>
+                      <SelectItem value="gestion_humana">Gestión Humana</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

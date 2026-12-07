@@ -26,6 +26,7 @@ import {
   Receipt,
   UserCircle,
   Trophy,
+  Newspaper,
 } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { useQuery } from '@tanstack/react-query';
@@ -64,6 +65,7 @@ export default function Layout({ children, currentPageName }) {
   const navigation = [
     { name: 'Dashboard', page: 'Dashboard', icon: LayoutDashboard, adminOnly: false, hideForManager: false },
     { name: 'Inicio', page: 'Home', icon: Home, adminOnly: false, hideForAdmin: true, hideForManager: true },
+    { name: 'Noticias', page: 'News', icon: Newspaper, adminOnly: false, hideForManager: false },
     { name: 'Solicitudes', page: 'Requests', icon: FileText, adminOnly: false, hideForManager: false },
     { name: 'Documentos', page: 'Documents', icon: FolderOpen, adminOnly: false, hideForManager: false },
     { name: 'Evaluación', page: 'Evaluation', icon: FileText, adminOnly: false, hideForAdmin: true },

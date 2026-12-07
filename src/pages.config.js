@@ -60,6 +60,7 @@ import TrainingDetail from './pages/TrainingDetail';
 import EmployeeProfile from './pages/EmployeeProfile';
 import Dashboard from './pages/Dashboard';
 import PersonaDelMes from './pages/PersonaDelMes';
+import News from './pages/News';
 import __Layout from './Layout.jsx';
 
 
@@ -77,6 +78,7 @@ export const PAGES = {
     "EmployeeProfile": EmployeeProfile,
     "Dashboard": Dashboard,
     "PersonaDelMes": PersonaDelMes,
+    "News": News,
 }
 
 export const pagesConfig = {

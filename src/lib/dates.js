@@ -34,3 +34,29 @@ export function daysInRange(start, end) {
   if (!from || !to || to < from) return 0;
   return Math.round((to - from) / 86400000) + 1;
 }
+
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+// "2026-12" → "diciembre 2026".
+export function monthLabel(monthKey) {
+  const [y, m] = String(monthKey || '').split('-');
+  return MONTHS[Number(m) - 1] ? `${MONTHS[Number(m) - 1]} ${y}` : String(monthKey || '');
+}
+
+// Meses ("AAAA-MM") que toca un rango de fechas sin hora. Sin fechas, el mes de `fallback` (fecha con hora).
+export function monthsOfRange(start, end, fallback) {
+  const from = parseDateOnly(start) || parseDateOnly(end);
+  const to = parseDateOnly(end) || from;
+  if (!from) {
+    const d = fallback ? new Date(fallback) : null;
+    return d && !Number.isNaN(d.getTime()) ? [`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`] : [];
+  }
+  const keys = [];
+  const cursor = new Date(from.getFullYear(), from.getMonth(), 1);
+  const last = to < from ? from : to;
+  while (cursor <= last && keys.length < 36) {
+    keys.push(`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`);
+    cursor.setMonth(cursor.getMonth() + 1);
+  }
+  return keys;
+}

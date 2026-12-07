@@ -6,6 +6,8 @@ const call = async (action, params = {}) => {
   return data;
 };
 
+export const fetchCompanyNews = async () => (await call('news')).items || [];
+
 export const fetchMyCompanyAccess = async () => (await call('me')).access;
 export const fetchCompanyTrainings = async () => (await call('trainings')).items || [];
 export const fetchCompanyTraining = async (id) => {

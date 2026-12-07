@@ -1,0 +1,112 @@
+{
+  "name": "NewsPost",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Título de la noticia"
+    },
+    "body": {
+      "type": "string",
+      "description": "Texto de la noticia"
+    },
+    "image_urls": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Imágenes de la noticia (la primera es la portada)"
+    },
+    "companies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "arcfire",
+          "wetracking",
+          "tso"
+        ]
+      },
+      "description": "Empresas que la ven. Vacío: todas las empresas"
+    },
+    "is_pinned": {
+      "type": "boolean",
+      "default": false,
+      "description": "Fijada arriba del tablón"
+    },
+    "is_published": {
+      "type": "boolean",
+      "default": true,
+      "description": "Si está oculta, solo la ven quienes publican"
+    },
+    "author_name": {
+      "type": "string",
+      "description": "Quién la publicó"
+    },
+    "author_email": {
+      "type": "string",
+      "description": "Correo de quien la publicó"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.department": "gestion_humana"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.department": "gestion_humana"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.department": "gestion_humana"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.department": "gestion_humana"
+          }
+        }
+      ]
+    }
+  }
+}

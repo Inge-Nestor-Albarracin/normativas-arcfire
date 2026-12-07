@@ -7,7 +7,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
 
 export async function build() {
-  for (const fn of ['trainingReminder', 'requestNotify', 'evaluationNotify', 'evaluationReminders', 'trainingProgress']) {
+  for (const fn of ['trainingReminder', 'requestNotify', 'evaluationNotify', 'evaluationReminders', 'trainingProgress', 'companyContent']) {
     await esbuild.build({
       entryPoints: [path.join(root, 'base44/functions', fn, 'entry.ts')],
       bundle: true, format: 'esm', platform: 'node',
