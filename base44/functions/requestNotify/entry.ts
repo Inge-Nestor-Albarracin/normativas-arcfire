@@ -1,6 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 
-// Aviso por correo a la persona cuando RRHH aprueba o rechaza su solicitud.
+// Respuesta de RRHH a una solicitud y aviso por correo a la persona.
+// Con { request_id, status, notes } guarda la respuesta (solo si la solicitud sigue
+// pendiente, así un segundo clic no cambia la decisión ni manda un correo contrario)
+// y luego avisa. Con { request_id } solo reenvía el aviso del estado actual.
 // Solo lo puede pedir un admin, y solo para el estado que la solicitud tiene
 // guardado; `notified_status` evita repetir el mismo aviso.
 //
@@ -79,24 +82,37 @@ export default async function (req: Request) {
     if (user?.role !== 'admin') {
       return Response.json({ error: 'Solo Recursos Humanos puede enviar este aviso.' }, { status: 403 });
     }
-    const { request_id } = await req.json().catch(() => ({}));
+    const { request_id, status, notes } = await req.json().catch(() => ({}));
     if (typeof request_id !== 'string' || !request_id) {
       return Response.json({ error: 'Solicitud no válida.' }, { status: 400 });
     }
 
     const db = base44.asServiceRole;
-    const [request] = await db.entities.Request.filter({ id: request_id });
+    let [request] = await db.entities.Request.filter({ id: request_id });
     if (!request) {
       return Response.json({ error: 'Solicitud no encontrada.' }, { status: 404 });
+    }
+    if (status !== undefined) {
+      if (status !== 'aprobada' && status !== 'rechazada') {
+        return Response.json({ error: 'Respuesta no válida.' }, { status: 400 });
+      }
+      if (request.status !== 'pendiente') {
+        return Response.json({ error: `Esta solicitud ya fue ${request.status}.`, status: request.status }, { status: 409 });
+      }
+      request = await db.entities.Request.update(request.id, {
+        status,
+        response_notes: typeof notes === 'string' ? notes.slice(0, 5000) : '',
+        response_date: new Date().toISOString(),
+      });
     }
     if (request.status !== 'aprobada' && request.status !== 'rechazada') {
       return Response.json({ sent: 0, skipped: 'La solicitud sigue pendiente.' });
     }
     if (request.notified_status === request.status) {
-      return Response.json({ sent: 0, skipped: 'Este aviso ya se había enviado.' });
+      return Response.json({ saved: status !== undefined, sent: 0, skipped: 'Este aviso ya se había enviado.', status: request.status });
     }
     if (!request.employee_email) {
-      return Response.json({ sent: 0, skipped: 'La solicitud no tiene correo de la persona.' });
+      return Response.json({ saved: status !== undefined, sent: 0, skipped: 'La solicitud no tiene correo de la persona.', status: request.status });
     }
 
     const approved = request.status === 'aprobada';
@@ -117,9 +133,9 @@ export default async function (req: Request) {
     }
 
     const appUrl = Deno.env.get('APP_URL') || '';
-    await db.integrations.Core.SendEmail({
+    const send = async () => db.integrations.Core.SendEmail({
       to: request.employee_email,
-      subject: `Tu solicitud fue ${approved ? 'aprobada' : 'rechazada'} - ${request.subject || REQUEST_TYPES[request.request_type] || 'Solicitud'}`,
+      subject: `Tu solicitud fue ${approved ? 'aprobada' : 'rechazada'} - ${String(request.subject || REQUEST_TYPES[request.request_type] || 'Solicitud').replace(/[\r\n]+/g, ' ').slice(0, 150)}`,
       body: emailHtml({
         companies: await companiesFor(db, request.employee_email),
         title: approved ? 'Solicitud aprobada' : 'Solicitud rechazada',
@@ -127,9 +143,19 @@ export default async function (req: Request) {
       }),
       from_name: 'Gestión Humana',
     });
+    try {
+      await send();
+    } catch (e) {
+      // Si la respuesta ya se guardó, no se informa como error: solo falló el correo.
+      if (status !== undefined) {
+        console.error('requestNotify: respuesta guardada, correo no enviado:', (e as Error).message);
+        return Response.json({ saved: true, sent: 0, email_failed: true, status: request.status });
+      }
+      throw e;
+    }
     await db.entities.Request.update(request.id, { notified_status: request.status })
       .catch((e: Error) => console.error('requestNotify: no se pudo registrar el envío:', e.message));
-    return Response.json({ sent: 1 });
+    return Response.json({ saved: status !== undefined, sent: 1, status: request.status });
   } catch (error) {
     console.error('requestNotify:', (error as Error).message);
     return Response.json({ error: 'No se pudo enviar el aviso.' }, { status: 500 });

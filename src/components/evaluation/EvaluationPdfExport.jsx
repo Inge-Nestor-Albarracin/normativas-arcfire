@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { departmentLabel } from '@/lib/departments';
 import { EVALUATION_MODULES, getModuleAverage } from './evaluationSchema';
 
 const LOGO_URL = 'https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/695d33925b5edc8cfca4d44c/0180900fd_Capturadepantalla2024-05-17121406.png';
@@ -121,7 +122,7 @@ export async function generateEvaluationPDF(evaluation) {
   const fields = [
     ['Nombre de la persona evaluada:', evaluation.employee_name || ''],
     ['Cargo:', evaluation.position || ''],
-    ['Proceso:', evaluation.employee_department === 'administrativo' ? 'Administrativo' : 'Operativo'],
+    ['Proceso:', departmentLabel(evaluation.employee_department)],
     ['Periodo evaluado:', evaluation.month || ''],
   ];
 

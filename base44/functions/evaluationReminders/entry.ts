@@ -20,7 +20,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const COMPANY_LABELS: Record<string, string> = { arcfire: 'ARCFIRE', wetracking: 'WeTracking', tso: 'TSO' };
 const ALL_COMPANIES = Object.keys(COMPANY_LABELS);
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const EVALUATED_DEPARTMENTS = ['administrativo', 'operativo'];
+const EVALUATED_DEPARTMENTS = ['administrativo', 'operativo', 'gestion_humana'];
 
 const lower = (v: unknown) => String(v ?? '').trim().toLowerCase();
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));

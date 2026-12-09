@@ -23,10 +23,12 @@ async function resolveAccess(base44, user) {
   return { access_level: record.access_level, companies, is_admin: false };
 }
 
+const audienceOf = (department) => (department === 'gestion_humana' ? 'administrativo' : department);
+
 function visibleTo(item, user, access) {
   if (access.is_admin) return true;
   if (item.is_active === false) return false;
-  const audienceOk = !item.target_audience || item.target_audience === 'todos' || item.target_audience === user.department;
+  const audienceOk = !item.target_audience || item.target_audience === 'todos' || item.target_audience === audienceOf(user.department);
   const companyOk = (item.companies || []).some((c) => access.companies.includes(c));
   return audienceOk && companyOk;
 }

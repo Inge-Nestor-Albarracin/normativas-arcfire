@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { departmentLabel } from '@/lib/departments';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import CompanySelector from '@/components/companies/CompanySelector';
@@ -329,7 +330,7 @@ export default function ManageUsers() {
                       {u.department ? (
                         <Badge variant="outline" className="capitalize">
                           <Building2 className="w-3 h-3 mr-1" />
-                          {u.department === 'jefe_directo' ? 'Jefe Directo' : u.department}
+                          {departmentLabel(u.department)}
                         </Badge>
                       ) : (
                         <span className="text-slate-400 text-sm">Sin asignar</span>

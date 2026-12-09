@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/AuthContext';
@@ -9,11 +9,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Newspaper, Plus, Pencil, Trash2, Pin, PinOff, ImagePlus, X, EyeOff, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import CompanySelector from '@/components/companies/CompanySelector';
-import { companyLabel } from '@/lib/companies';
+import { companyLabel, COMPANY_IDS } from '@/lib/companies';
+import { formatTimestampDate } from '@/lib/dates';
 import { fetchCompanyNews } from '@/api/companyContent';
 
 const MAX_IMAGES = 10;
@@ -23,12 +24,7 @@ const emptyPost = { title: '', body: '', image_urls: [], companies: [], is_pinne
 // Publicar en el tablón: administradores y personas del área de Gestión Humana.
 export const canManageNews = (user) => user?.role === 'admin' || user?.department === 'gestion_humana';
 
-const formatPostDate = (value) => {
-  const d = value ? new Date(value) : null;
-  return d && !Number.isNaN(d.getTime())
-    ? d.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })
-    : '';
-};
+const formatPostDate = (value) => formatTimestampDate(value, { day: 'numeric', month: 'long', year: 'numeric' });
 
 function NewsCard({ post, canManage, onEdit, onDelete, onTogglePin, onOpenImage }) {
   const [cover, ...rest] = post.image_urls || [];
@@ -54,8 +50,8 @@ function NewsCard({ post, canManage, onEdit, onDelete, onTogglePin, onOpenImage 
         {post.body && <p className="text-slate-700 whitespace-pre-line">{post.body}</p>}
         {rest.length > 0 && (
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-            {rest.map((url) => (
-              <button key={url} type="button" onClick={() => onOpenImage(url)} className="aspect-square overflow-hidden rounded-lg bg-slate-100">
+            {rest.map((url, i) => (
+              <button key={`${url}-${i}`} type="button" onClick={() => onOpenImage(url)} className="aspect-square overflow-hidden rounded-lg bg-slate-100">
                 <img src={url} alt="" className="w-full h-full object-cover hover:scale-105 transition-transform" loading="lazy" />
               </button>
             ))}
@@ -84,11 +80,13 @@ export default function News() {
   const [form, setForm] = useState(emptyPost);
   const [uploading, setUploading] = useState(false);
   const [openImage, setOpenImage] = useState(null);
+  // Cambia al cerrar el formulario: una subida que termine después no se pega en otra noticia.
+  const uploadToken = useRef(0);
 
   const { data: posts = [], isLoading, isError } = useQuery({
     queryKey: ['news', user?.email, canManage],
     // Quien publica lee todo; el resto recibe solo lo de sus empresas desde el servidor.
-    queryFn: () => (canManage ? base44.entities.NewsPost.list('-created_date', 200) : fetchCompanyNews()),
+    queryFn: () => (canManage ? base44.entities.NewsPost.list('-created_date', 1000) : fetchCompanyNews()),
     enabled: !!user,
   });
 
@@ -122,20 +120,28 @@ export default function News() {
     onError: () => toast.error('No se pudo eliminar la noticia.'),
   });
 
-  const openNew = () => { setEditing(null); setForm(emptyPost); setIsDialogOpen(true); };
+  const openNew = () => { uploadToken.current += 1; setUploading(false); setEditing(null); setForm(emptyPost); setIsDialogOpen(true); };
   const openEdit = (post) => {
+    uploadToken.current += 1;
+    setUploading(false);
     setEditing(post);
     setForm({
       title: post.title || '',
       body: post.body || '',
-      image_urls: post.image_urls || [],
-      companies: post.companies || [],
+      image_urls: [...new Set(post.image_urls || [])],
+      companies: (post.companies || []).filter((c) => COMPANY_IDS.includes(c)),
       is_pinned: !!post.is_pinned,
       is_published: post.is_published !== false,
     });
     setIsDialogOpen(true);
   };
-  const closeDialog = () => { setIsDialogOpen(false); setEditing(null); setForm(emptyPost); };
+  const closeDialog = () => {
+    uploadToken.current += 1;
+    setUploading(false);
+    setIsDialogOpen(false);
+    setEditing(null);
+    setForm(emptyPost);
+  };
 
   const handleImages = async (e) => {
     const files = Array.from(e.target.files || []);
@@ -147,21 +153,31 @@ export default function News() {
       if (!f.type.startsWith('image/')) { toast.error(`${f.name} no es una imagen.`); return false; }
       if (f.size > MAX_IMAGE_MB * 1024 * 1024) { toast.error(`${f.name} pesa más de ${MAX_IMAGE_MB} MB.`); return false; }
       return true;
-    }).slice(0, room);
-    if (!valid.length) return;
-    setUploading(true);
-    try {
-      const urls = [];
-      for (const file of valid) {
-        const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
-        urls.push(file_url);
-      }
-      setForm((f) => ({ ...f, image_urls: [...f.image_urls, ...urls] }));
-    } catch {
-      toast.error('No se pudo subir una de las imágenes.');
-    } finally {
-      setUploading(false);
+    });
+    if (valid.length > room) {
+      toast.warning(`Solo se agregarán ${room} de ${valid.length} imágenes (máximo ${MAX_IMAGES} por noticia).`);
     }
+    const toUpload = valid.slice(0, room);
+    if (!toUpload.length) return;
+    const token = uploadToken.current;
+    setUploading(true);
+    let failed = 0;
+    for (const file of toUpload) {
+      try {
+        const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
+        if (token !== uploadToken.current) return;
+        // Cada imagen se agrega apenas sube: si otra falla, las anteriores no se pierden.
+        setForm((f) => (f.image_urls.length >= MAX_IMAGES || f.image_urls.includes(file_url)
+          ? f
+          : { ...f, image_urls: [...f.image_urls, file_url] }));
+      } catch {
+        if (token !== uploadToken.current) return;
+        failed += 1;
+      }
+    }
+    if (token !== uploadToken.current) return;
+    setUploading(false);
+    if (failed) toast.error(failed === 1 ? 'No se pudo subir una imagen.' : `No se pudieron subir ${failed} imágenes.`);
   };
 
   const removeImage = (url) => setForm((f) => ({ ...f, image_urls: f.image_urls.filter((u) => u !== url) }));
@@ -170,7 +186,13 @@ export default function News() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!form.title.trim()) { toast.error('Escribe un título.'); return; }
-    saveMutation.mutate({ ...form, title: form.title.trim() });
+    if (uploading) { toast.error('Espera a que terminen de subir las imágenes.'); return; }
+    saveMutation.mutate({
+      ...form,
+      title: form.title.trim(),
+      image_urls: [...new Set(form.image_urls)].slice(0, MAX_IMAGES),
+      companies: form.companies.filter((c) => COMPANY_IDS.includes(c)),
+    });
   };
 
   const handleDelete = (post) => {
@@ -192,9 +214,9 @@ export default function News() {
           )}
         </div>
 
-        {isLoading && <div className="flex justify-center py-16"><Loader2 className="w-8 h-8 animate-spin text-slate-400" /></div>}
-        {isError && <p className="text-center text-slate-600 py-16">No se pudieron cargar las noticias. Intenta de nuevo.</p>}
-        {!isLoading && !isError && sorted.length === 0 && (
+        {(isLoading || !user) && <div className="flex justify-center py-16"><Loader2 className="w-8 h-8 animate-spin text-slate-400" /></div>}
+        {isError && !posts.length && <p className="text-center text-slate-600 py-16">No se pudieron cargar las noticias. Intenta de nuevo.</p>}
+        {!isLoading && !(isError && !posts.length) && sorted.length === 0 && (
           <Card className="border-dashed border-slate-300">
             <CardContent className="py-16 text-center text-slate-500">
               <Newspaper className="w-10 h-10 mx-auto mb-3 text-slate-300" />
@@ -221,6 +243,8 @@ export default function News() {
       {/* Imagen ampliada */}
       <Dialog open={!!openImage} onOpenChange={(open) => { if (!open) setOpenImage(null); }}>
         <DialogContent className="max-w-4xl p-2 bg-black border-0">
+          <DialogTitle className="sr-only">Imagen de la noticia</DialogTitle>
+          <DialogDescription className="sr-only">Vista ampliada</DialogDescription>
           {openImage && <img src={openImage} alt="" className="w-full max-h-[85vh] object-contain" />}
         </DialogContent>
       </Dialog>
@@ -244,7 +268,7 @@ export default function News() {
                 <p className="text-xs text-slate-500 mb-2">La primera imagen es la portada. Máximo {MAX_IMAGE_MB} MB por imagen.</p>
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                   {form.image_urls.map((url, i) => (
-                    <div key={url} className="relative aspect-square rounded-lg overflow-hidden bg-slate-100 group">
+                    <div key={`${url}-${i}`} className="relative aspect-square rounded-lg overflow-hidden bg-slate-100 group">
                       <img src={url} alt="" className="w-full h-full object-cover" />
                       {i === 0
                         ? <span className="absolute bottom-1 left-1 text-[10px] bg-red-600 text-white px-1.5 py-0.5 rounded">Portada</span>

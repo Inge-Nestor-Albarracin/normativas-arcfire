@@ -1,4 +1,5 @@
 import React from 'react';
+import { departmentLabel } from '@/lib/departments';
 import {
   Dialog,
   DialogContent,
@@ -45,7 +46,7 @@ export default function EmployeeProfileDialog({
             <div>
               <h2 className="text-2xl font-bold">{employee.full_name}</h2>
               <p className="text-sm text-slate-500 font-normal capitalize">
-                {employee.position} • {employee.department}
+                {employee.position} • {departmentLabel(employee.department)}
               </p>
             </div>
           </DialogTitle>

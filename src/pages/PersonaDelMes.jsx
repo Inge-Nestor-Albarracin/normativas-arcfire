@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { departmentLabel } from '@/lib/departments';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,6 +38,8 @@ const deptColors = {
   administrativo: 'bg-blue-100 text-blue-700',
   operativo: 'bg-emerald-100 text-emerald-700',
   jefe_directo: 'bg-indigo-100 text-indigo-700',
+  gestion_humana: 'bg-rose-100 text-rose-700',
+  contable: 'bg-amber-100 text-amber-700',
 };
 
 export default function PersonaDelMes() {
@@ -205,7 +208,7 @@ export default function PersonaDelMes() {
                       </Badge>
                       {currentWinner.department && (
                         <span className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${deptColors[currentWinner.department] || 'bg-slate-100 text-slate-700'}`}>
-                          {currentWinner.department}
+                          {departmentLabel(currentWinner.department)}
                         </span>
                       )}
                     </div>
@@ -330,7 +333,7 @@ export default function PersonaDelMes() {
                         <div className="flex items-center gap-3 text-xs">
                           {w.department && (
                             <span className={`px-2 py-0.5 rounded-full font-medium ${deptColors[w.department] || 'bg-slate-100 text-slate-700'}`}>
-                              {w.department}
+                              {departmentLabel(w.department)}
                             </span>
                           )}
                           <span className="font-bold text-slate-700">{w.score} pts</span>

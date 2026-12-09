@@ -1,4 +1,5 @@
 import React from 'react';
+import { departmentLabel } from '@/lib/departments';
 import {
   Table,
   TableBody,
@@ -112,7 +113,7 @@ export default function UserProgressTable({
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline" className="capitalize">
-                    {user.department || 'Sin asignar'}
+                    {departmentLabel(user.department)}
                   </Badge>
                 </TableCell>
                 <TableCell>

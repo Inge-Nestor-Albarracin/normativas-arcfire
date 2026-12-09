@@ -10,7 +10,10 @@ export function parseDateOnly(value) {
   const match = DATE_ONLY.exec(String(value || ''));
   if (!match) return null;
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return Number.isNaN(date.getTime()) ? null : date;
+  date.setFullYear(Number(match[1]));
+  // Rechaza fechas imposibles (2026-02-30) en lugar de pasarlas al mes siguiente.
+  if (date.getMonth() !== Number(match[2]) - 1 || date.getDate() !== Number(match[3])) return null;
+  return date;
 }
 
 // "2026-12-24" → "24/12/2026" (sin pasar por zonas horarias).
@@ -48,8 +51,8 @@ export function monthsOfRange(start, end, fallback) {
   const from = parseDateOnly(start) || parseDateOnly(end);
   const to = parseDateOnly(end) || from;
   if (!from) {
-    const d = fallback ? new Date(fallback) : null;
-    return d && !Number.isNaN(d.getTime()) ? [`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`] : [];
+    const d = parseTimestamp(fallback);
+    return d ? [`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`] : [];
   }
   const keys = [];
   const cursor = new Date(from.getFullYear(), from.getMonth(), 1);
@@ -59,4 +62,24 @@ export function monthsOfRange(start, end, fallback) {
     cursor.setMonth(cursor.getMonth() + 1);
   }
   return keys;
+}
+
+// Fecha y hora del servidor (created_date, updated_date...). Base44 guarda en UTC; si el
+// texto llega sin zona ("2026-12-01T03:00:00.000000"), new Date() lo leería como hora
+// local y en Colombia mostraría el día siguiente a partir de las 7 p. m.
+export function parseTimestamp(value) {
+  if (!value) return null;
+  if (value instanceof Date) return value;
+  let text = String(value).trim();
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(text)) {
+    text = text.replace(/(\.\d{3})\d+$/, '$1') + 'Z';
+  }
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+// "7/12/2026" en hora local a partir de una fecha y hora del servidor.
+export function formatTimestampDate(value, options) {
+  const date = parseTimestamp(value);
+  return date ? date.toLocaleDateString('es-CO', options) : '';
 }

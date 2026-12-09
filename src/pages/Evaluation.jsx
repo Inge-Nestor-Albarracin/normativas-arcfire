@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { isEvaluatedDepartment } from '@/lib/departments';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,7 @@ export default function Evaluation() {
     base44.auth.me().then(setUser);
   }, []);
 
-  const isEmployee = user?.department === 'administrativo' || user?.department === 'operativo';
+  const isEmployee = isEvaluatedDepartment(user?.department);
   const isManager = user?.department === 'jefe_directo';
 
   const { data: myEvaluations = [] } = useQuery({

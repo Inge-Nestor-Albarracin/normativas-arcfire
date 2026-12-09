@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { isEvaluatedDepartment } from '@/lib/departments';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
@@ -165,7 +166,7 @@ export default function AdminEvaluations() {
   };
 
   const activeEmployees = employees.filter(e =>
-    (e.department === 'administrativo' || e.department === 'operativo') && e.is_active !== false
+    isEvaluatedDepartment(e.department) && e.is_active !== false
   );
 
   // Agrupar personas únicas con evaluaciones

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { parseDateOnly } from '@/lib/dates';
+import { parseDateOnly, formatDateRange } from '@/lib/dates';
 import { requestTypeLabel } from '@/lib/requestTypes';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -74,7 +74,7 @@ export default function EmployeeProfile() {
 
   const { data: requests = [] } = useQuery({
     queryKey: ['requests-profile', viewingEmail],
-    queryFn: () => base44.entities.Request.filter({ employee_email: viewingEmail }),
+    queryFn: () => base44.entities.Request.filter({ employee_email: viewingEmail }, '-created_date'),
     enabled: !!viewingEmail
   });
 
@@ -299,12 +299,12 @@ export default function EmployeeProfile() {
                           <p className="text-sm text-slate-500 mt-0.5 line-clamp-1">{req.description}</p>
                           {(req.start_date || req.end_date) && (
                             <p className="text-xs text-slate-400 mt-1">
-                              {req.start_date} {req.end_date && req.end_date !== req.start_date ? `→ ${req.end_date}` : ''}
+                              {formatDateRange(req.start_date, req.end_date)}
                             </p>
                           )}
                         </div>
                         <Badge className={statusColors[req.status] || 'bg-slate-100 text-slate-600'}>
-                          {req.status}
+                          {{ pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada' }[req.status] || req.status}
                         </Badge>
                       </div>
                     ))}

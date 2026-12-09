@@ -30,11 +30,13 @@ async function resolveAccess(db: any, user: any) {
   return { is_admin: false, companies };
 }
 
+const audienceOf = (department: unknown) => (department === 'gestion_humana' ? 'administrativo' : department);
+
 // Mismas reglas que companyContent.
 function visibleTo(training: any, user: any, access: { is_admin: boolean; companies: string[] }) {
   if (access.is_admin) return true;
   if (training.is_active === false) return false;
-  const audienceOk = !training.target_audience || training.target_audience === 'todos' || training.target_audience === user.department;
+  const audienceOk = !training.target_audience || training.target_audience === 'todos' || training.target_audience === audienceOf(user.department);
   const companyOk = (training.companies || []).some((c: string) => access.companies.includes(c));
   return audienceOk && companyOk;
 }

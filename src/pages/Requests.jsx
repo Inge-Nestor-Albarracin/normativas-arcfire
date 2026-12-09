@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileText, Plus, Clock, CheckCircle2, XCircle, Calendar, User, MessageSquare, Upload, Image as ImageIcon, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from "@/lib/utils";
-import { formatDateRange, daysInRange, monthLabel, monthsOfRange } from '@/lib/dates';
+import { formatDateRange, daysInRange, monthLabel, monthsOfRange, formatTimestampDate } from '@/lib/dates';
 import { REQUEST_GROUPS, REQUEST_TYPES, requestTypeLabel, requestTypeHint, matchesRequestFilter } from '@/lib/requestTypes';
 
 const IMAGE_EXT = /\.(jpg|jpeg|png|gif|webp)$/i;
@@ -69,6 +69,10 @@ const statusColors = {
 };
 const statusLabels = { pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada' };
 
+const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const daysText = (n) => (n === 1 ? '1 día' : `${n} días calendario`);
+const errorMessage = (error, fallback) => error?.response?.data?.error || fallback;
+
 const emptyForm = { request_type: '', subject: '', description: '', start_date: '', end_date: '', attachment_url: '', attachment_uri: '' };
 
 export default function Requests() {
@@ -84,69 +88,117 @@ export default function Requests() {
   const [monthFilter, setMonthFilter] = useState('all');
   const [search, setSearch] = useState('');
   const queryClient = useQueryClient();
+  const uploadToken = useRef(0);
 
   useEffect(() => { base44.auth.me().then(setUser); }, []);
 
   const isRRHH = user?.role === 'admin';
+  const isManager = !isRRHH && user?.department === 'jefe_directo';
+  // RRHH ve todo; un jefe directo ve las suyas y las de su equipo.
+  const showPeople = isRRHH || isManager;
 
   const { data: requests = [] } = useQuery({
-    queryKey: ['requests', user?.email],
-    queryFn: () => isRRHH
-      ? base44.entities.Request.list('-created_date')
-      : base44.entities.Request.filter({ employee_email: user?.email }, '-created_date'),
+    queryKey: ['requests', user?.email, isRRHH, isManager],
+    queryFn: async () => {
+      if (isRRHH) return base44.entities.Request.list('-created_date');
+      const [own, team] = await Promise.all([
+        base44.entities.Request.filter({ employee_email: user.email }, '-created_date'),
+        isManager ? base44.entities.Request.filter({ manager_email: user.email }, '-created_date') : [],
+      ]);
+      const byId = new Map([...own, ...team].map((r) => [r.id, r]));
+      return [...byId.values()].sort((a, b) => String(b.created_date || '').localeCompare(String(a.created_date || '')));
+    },
     enabled: !!user
   });
+  const refreshRequests = () => queryClient.invalidateQueries({ queryKey: ['requests'] });
 
   const createMutation = useMutation({
-    // El estado lo fija el esquema ("pendiente"); solo RRHH puede cambiarlo.
-    mutationFn: (data) => base44.entities.Request.create({ ...data, employee_email: user.email, employee_name: user.full_name, manager_email: user.manager_email || undefined }),
-    onSuccess: () => { queryClient.invalidateQueries(['requests']); toast.success('Solicitud enviada'); setIsDialogOpen(false); setFormData(emptyForm); }
+    // El servidor fija quién pide, su jefe directo y el estado "pendiente".
+    mutationFn: async (data) => (await base44.functions.invoke('submitRequest', {
+      request_type: data.request_type,
+      subject: data.subject,
+      description: data.description,
+      start_date: data.start_date,
+      end_date: data.end_date,
+      attachment_uri: data.attachment_uri,
+    })).data,
+    onSuccess: () => { refreshRequests(); toast.success('Solicitud enviada'); closeFormDialog(); },
+    onError: (error) => toast.error(errorMessage(error, 'No se pudo enviar la solicitud. Intenta de nuevo.')),
   });
 
   const editMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Request.update(id, data),
-    onSuccess: () => { queryClient.invalidateQueries(['requests']); toast.success('Solicitud actualizada'); setIsDialogOpen(false); setEditingRequest(null); setFormData(emptyForm); }
+    onSuccess: () => { refreshRequests(); toast.success('Solicitud actualizada'); closeFormDialog(); },
+    onError: () => {
+      refreshRequests();
+      toast.error('No se pudo guardar. Es posible que RRHH ya haya respondido esta solicitud.');
+    },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.Request.delete(id),
-    onSuccess: () => { queryClient.invalidateQueries(['requests']); toast.success('Solicitud eliminada'); }
+    onSuccess: () => { refreshRequests(); toast.success('Solicitud eliminada'); },
+    onError: () => {
+      refreshRequests();
+      toast.error('No se pudo eliminar. Es posible que RRHH ya haya respondido esta solicitud.');
+    },
   });
 
+  // La respuesta y el correo los hace el servidor, y solo si la solicitud sigue pendiente:
+  // un segundo clic (o la otra opción) no cambia la decisión ni manda un correo contrario.
   const updateStatusMutation = useMutation({
-    mutationFn: ({ id, status, notes }) => base44.entities.Request.update(id, { status, response_notes: notes, response_date: new Date().toISOString() }),
-    onSuccess: async (_, vars) => {
-      queryClient.invalidateQueries(['requests']);
-      toast.success('Solicitud actualizada');
-      // El correo a la persona lo envía el servidor; si falla, la respuesta queda guardada igual.
-      try {
-        const { data } = await base44.functions.invoke('requestNotify', { request_id: vars.id });
-        if (data?.sent) toast.success('Se avisó a la persona por correo');
-      } catch {
-        toast.warning('Respuesta guardada, pero no se pudo enviar el correo a la persona.');
-      }
+    mutationFn: async ({ id, status, notes }) =>
+      (await base44.functions.invoke('requestNotify', { request_id: id, status, notes })).data,
+    onSuccess: (data) => {
+      refreshRequests();
       setResponseDialog(null);
       setResponseNotes('');
-    }
+      toast.success(data?.status === 'rechazada' ? 'Solicitud rechazada' : 'Solicitud aprobada');
+      if (data?.sent) toast.success('Se avisó a la persona por correo');
+      else if (data?.email_failed) toast.warning('Respuesta guardada, pero no se pudo enviar el correo a la persona.');
+    },
+    onError: (error) => {
+      refreshRequests();
+      if (error?.response?.status === 409) {
+        setResponseDialog(null);
+        setResponseNotes('');
+      }
+      toast.error(errorMessage(error, 'No se pudo guardar la respuesta. Intenta de nuevo.'));
+    },
   });
 
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = '';
+    // Si se cierra el formulario antes de que termine, el archivo no se pega en otro.
+    const token = uploadToken.current;
     setUploadingFile(true);
     try {
       // Los adjuntos (p. ej. incapacidades médicas) van a almacenamiento privado.
       const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      if (token !== uploadToken.current) return;
       setFormData(prev => ({ ...prev, attachment_uri: file_uri, attachment_url: '' }));
       toast.success('Archivo adjuntado');
-    } catch { toast.error('Error al subir archivo'); }
-    finally { setUploadingFile(false); }
+    } catch {
+      if (token === uploadToken.current) toast.error('Error al subir archivo');
+    } finally {
+      if (token === uploadToken.current) setUploadingFile(false);
+    }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!formData.request_type) {
       toast.error('Selecciona el tipo de solicitud.');
+      return;
+    }
+    if (uploadingFile) {
+      toast.error('Espera a que termine de subir el archivo.');
+      return;
+    }
+    if (formData.end_date && !formData.start_date) {
+      toast.error('Indica la fecha de inicio.');
       return;
     }
     if (formData.start_date && formData.end_date && formData.end_date < formData.start_date) {
@@ -166,24 +218,34 @@ export default function Requests() {
     setIsDialogOpen(true);
   };
 
-  const closeFormDialog = () => { setIsDialogOpen(false); setEditingRequest(null); setFormData(emptyForm); };
+  const closeFormDialog = () => {
+    uploadToken.current += 1;
+    setUploadingFile(false);
+    setIsDialogOpen(false);
+    setEditingRequest(null);
+    setFormData(emptyForm);
+  };
 
   // Filtros (tipo, persona, mes y texto): aplican a todas las pestañas y contadores.
   const requestMonths = (r) => monthsOfRange(r.start_date, r.end_date, r.created_date);
   const monthOptions = [...new Set(requests.flatMap(requestMonths))].sort().reverse();
   const employeeOptions = Object.values(requests.reduce((acc, r) => {
-    const key = (r.employee_email || '').toLowerCase();
+    const key = (r.employee_email || '').trim().toLowerCase();
     if (key && !acc[key]) acc[key] = { email: key, name: r.employee_name || r.employee_email };
     return acc;
   }, {})).sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  const searchText = search.trim().toLowerCase();
+  const searchText = fold(search.trim());
   const visibleRequests = requests.filter(r =>
     matchesRequestFilter(r, typeFilter) &&
-    (employeeFilter === 'all' || (r.employee_email || '').toLowerCase() === employeeFilter) &&
+    (employeeFilter === 'all' || (r.employee_email || '').trim().toLowerCase() === employeeFilter) &&
     (monthFilter === 'all' || requestMonths(r).includes(monthFilter)) &&
-    (!searchText || [r.subject, r.description, r.employee_name, r.employee_email]
-      .some((v) => (v || '').toLowerCase().includes(searchText)))
+    (!searchText || [r.subject, r.description, r.employee_name, r.employee_email, requestTypeLabel(r.request_type)]
+      .some((v) => fold(v).includes(searchText)))
   );
+  useEffect(() => {
+    if (employeeFilter !== 'all' && !employeeOptions.some((p) => p.email === employeeFilter)) setEmployeeFilter('all');
+    if (monthFilter !== 'all' && !monthOptions.includes(monthFilter)) setMonthFilter('all');
+  }, [employeeFilter, monthFilter, employeeOptions, monthOptions]);
   const filtersActive = typeFilter !== 'all' || employeeFilter !== 'all' || monthFilter !== 'all' || !!searchText;
   const clearFilters = () => { setTypeFilter('all'); setEmployeeFilter('all'); setMonthFilter('all'); setSearch(''); };
   const pendingRequests = visibleRequests.filter(r => r.status === 'pendiente');
@@ -196,7 +258,7 @@ export default function Requests() {
         <Table>
           <TableHeader>
             <TableRow className="bg-slate-50">
-              {isRRHH && <TableHead>Persona</TableHead>}
+              {showPeople && <TableHead>Persona</TableHead>}
               <TableHead>Tipo</TableHead>
               <TableHead>Asunto</TableHead>
               <TableHead>Fechas</TableHead>
@@ -208,7 +270,7 @@ export default function Requests() {
           <TableBody>
             {list.map((request) => (
               <TableRow key={request.id} className="hover:bg-slate-50/50">
-                {isRRHH && (
+                {showPeople && (
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <User className="w-4 h-4 text-slate-400" />
@@ -224,7 +286,7 @@ export default function Requests() {
                 </TableCell>
                 <TableCell className="font-medium">{request.subject}</TableCell>
                 <TableCell>
-                  {request.start_date && (
+                  {(request.start_date || request.end_date) && (
                     <div className="text-sm text-slate-600">
                       <Calendar className="w-3 h-3 inline mr-1" />
                       {formatDateRange(request.start_date, request.end_date)}
@@ -234,7 +296,7 @@ export default function Requests() {
                 <TableCell>
                   <Badge className={cn("border", statusColors[request.status])}>{statusLabels[request.status]}</Badge>
                 </TableCell>
-                <TableCell className="text-sm text-slate-600">{new Date(request.created_date).toLocaleDateString('es-ES')}</TableCell>
+                <TableCell className="text-sm text-slate-600">{formatTimestampDate(request.created_date)}</TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
                     <Button variant="ghost" size="sm" onClick={() => setResponseDialog(request)}>
@@ -253,7 +315,7 @@ export default function Requests() {
               </TableRow>
             ))}
             {list.length === 0 && (
-              <TableRow><TableCell colSpan={isRRHH ? 7 : 6} className="text-center py-8 text-slate-500">{filtersActive ? 'No hay solicitudes con estos filtros' : 'No hay solicitudes en esta categoría'}</TableCell></TableRow>
+              <TableRow><TableCell colSpan={showPeople ? 7 : 6} className="text-center py-8 text-slate-500">{filtersActive ? 'No hay solicitudes con estos filtros' : 'No hay solicitudes en esta categoría'}</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
@@ -266,8 +328,8 @@ export default function Requests() {
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900">{isRRHH ? 'Solicitudes del Equipo' : 'Mis Solicitudes'}</h1>
-            <p className="text-slate-600 mt-1">{isRRHH ? 'Gestiona las solicitudes del personal' : 'Envía solicitudes de días libres, permisos y más'}</p>
+            <h1 className="text-3xl font-bold text-slate-900">{isRRHH ? 'Solicitudes del Equipo' : isManager ? 'Solicitudes' : 'Mis Solicitudes'}</h1>
+            <p className="text-slate-600 mt-1">{isRRHH ? 'Gestiona las solicitudes del personal' : isManager ? 'Tus solicitudes y las de tu equipo' : 'Envía solicitudes de días libres, permisos y más'}</p>
           </div>
           {!isRRHH && (
             <Button className="gap-2 bg-red-600 hover:bg-red-700" onClick={() => setIsDialogOpen(true)}>
@@ -284,10 +346,10 @@ export default function Requests() {
         </div>
 
         <Card className="border-slate-200 mb-4">
-          <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+          <CardContent className={cn("p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 items-end", showPeople ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
             <div>
               <Label className="text-xs text-slate-600">Buscar</Label>
-              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={isRRHH ? 'Asunto, persona o descripción' : 'Asunto o descripción'} className="bg-white" />
+              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={showPeople ? 'Asunto, persona, tipo o descripción' : 'Asunto, tipo o descripción'} className="bg-white" />
             </div>
             <div>
               <Label className="text-xs text-slate-600">Tipo de solicitud</Label>
@@ -305,14 +367,18 @@ export default function Requests() {
             </SelectContent>
           </Select>
             </div>
-            {isRRHH && (
+            {showPeople && (
               <div>
                 <Label className="text-xs text-slate-600">Persona</Label>
                 <Select value={employeeFilter} onValueChange={setEmployeeFilter}>
                   <SelectTrigger className="bg-white"><SelectValue /></SelectTrigger>
                   <SelectContent className="max-h-80">
                     <SelectItem value="all">Todas las personas</SelectItem>
-                    {employeeOptions.map((p) => <SelectItem key={p.email} value={p.email}>{p.name}</SelectItem>)}
+                    {employeeOptions.map((p) => (
+                      <SelectItem key={p.email} value={p.email}>
+                        {p.name}{p.name.toLowerCase() !== p.email ? <span className="text-slate-400"> · {p.email}</span> : null}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -328,7 +394,7 @@ export default function Requests() {
               </Select>
             </div>
             {filtersActive && (
-              <div className="sm:col-span-2 lg:col-span-4 flex items-center justify-between text-sm text-slate-600">
+              <div className="col-span-full flex items-center justify-between text-sm text-slate-600">
                 <span>{visibleRequests.length} de {requests.length} solicitudes</span>
                 <Button variant="ghost" size="sm" onClick={clearFilters}>Quitar filtros</Button>
               </div>
@@ -351,14 +417,14 @@ export default function Requests() {
 
         {/* Form Dialog (nueva + editar) */}
         <Dialog open={isDialogOpen} onOpenChange={(open) => { if (!open) closeFormDialog(); }}>
-          <DialogContent className="max-w-xl">
+          <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingRequest ? 'Editar solicitud' : 'Enviar solicitud a RRHH'}</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <Label>Tipo de solicitud *</Label>
-                <Select value={formData.request_type} onValueChange={(v) => setFormData(prev => ({ ...prev, request_type: v, subject: prev.subject || requestTypeLabel(v) }))}>
+                <Select value={formData.request_type} onValueChange={(v) => setFormData(prev => ({ ...prev, request_type: v, subject: !prev.subject || prev.subject === requestTypeLabel(prev.request_type) ? requestTypeLabel(v) : prev.subject }))}>
                   <SelectTrigger><SelectValue placeholder="Selecciona el tipo de permiso o solicitud" /></SelectTrigger>
                   <SelectContent className="max-h-80">
                     {typeOptions()}
@@ -389,7 +455,7 @@ export default function Requests() {
               {formData.start_date && (
                 <p className="text-sm text-slate-600 -mt-2">
                   Solicitas: <strong>{formatDateRange(formData.start_date, formData.end_date)}</strong>
-                  {daysInRange(formData.start_date, formData.end_date) > 0 && ` (${daysInRange(formData.start_date, formData.end_date)} ${daysInRange(formData.start_date, formData.end_date) === 1 ? 'día' : 'días'})`}
+                  {daysInRange(formData.start_date, formData.end_date) > 0 && ` (${daysText(daysInRange(formData.start_date, formData.end_date))})`}
                 </p>
               )}
               <div>
@@ -412,7 +478,7 @@ export default function Requests() {
               </div>
               <div className="flex justify-end gap-3 pt-2">
                 <Button type="button" variant="outline" onClick={closeFormDialog}>Cancelar</Button>
-                <Button type="submit" className="bg-red-600 hover:bg-red-700" disabled={createMutation.isPending || editMutation.isPending}>
+                <Button type="submit" className="bg-red-600 hover:bg-red-700" disabled={createMutation.isPending || editMutation.isPending || uploadingFile}>
                   {editingRequest ? 'Guardar cambios' : 'Enviar solicitud'}
                 </Button>
               </div>
@@ -421,7 +487,7 @@ export default function Requests() {
         </Dialog>
 
         {/* Response Dialog */}
-        <Dialog open={!!responseDialog} onOpenChange={() => { setResponseDialog(null); setResponseNotes(''); }}>
+        <Dialog open={!!responseDialog} onOpenChange={(open) => { if (!open && !updateStatusMutation.isPending) { setResponseDialog(null); setResponseNotes(''); } }}>
           <DialogContent className="max-w-2xl !p-0 max-h-[90vh]">
             <div className="flex flex-col max-h-[90vh]">
               <DialogHeader className="px-6 pt-6 pb-4 border-b shrink-0">
@@ -433,7 +499,7 @@ export default function Requests() {
                     <div><p className="text-sm text-slate-600">Solicitante</p><p className="font-medium">{responseDialog.employee_name}</p></div>
                     <div><p className="text-sm text-slate-600">Tipo</p><p className="font-medium">{requestTypeLabel(responseDialog.request_type)}</p></div>
                     <div><p className="text-sm text-slate-600">Estado</p><Badge className={cn("border mt-1", statusColors[responseDialog.status])}>{statusLabels[responseDialog.status]}</Badge></div>
-                    <div><p className="text-sm text-slate-600">Fecha solicitud</p><p className="font-medium">{new Date(responseDialog.created_date).toLocaleDateString('es-ES')}</p></div>
+                    <div><p className="text-sm text-slate-600">Fecha solicitud</p><p className="font-medium">{formatTimestampDate(responseDialog.created_date)}</p></div>
                   </div>
                   <div><Label className="text-base font-semibold">Asunto</Label><p className="mt-1 text-slate-700">{responseDialog.subject}</p></div>
                   <div><Label className="text-base font-semibold">Descripción</Label><p className="mt-1 text-slate-700 whitespace-pre-line">{responseDialog.description}</p></div>
@@ -443,7 +509,7 @@ export default function Requests() {
                       <p className="mt-1 text-slate-700">
                         {formatDateRange(responseDialog.start_date, responseDialog.end_date)}
                         {daysInRange(responseDialog.start_date, responseDialog.end_date) > 0 && (
-                          <span className="text-slate-500"> ({daysInRange(responseDialog.start_date, responseDialog.end_date)} {daysInRange(responseDialog.start_date, responseDialog.end_date) === 1 ? 'día' : 'días'})</span>
+                          <span className="text-slate-500"> ({daysText(daysInRange(responseDialog.start_date, responseDialog.end_date))})</span>
                         )}
                       </p>
                     </div>
@@ -459,8 +525,8 @@ export default function Requests() {
                   {responseDialog.response_notes && (
                     <div className="p-4 bg-blue-50 rounded-lg">
                       <Label className="text-base font-semibold">Respuesta de RRHH</Label>
-                      <p className="mt-1 text-slate-700">{responseDialog.response_notes}</p>
-                      {responseDialog.response_date && <p className="text-xs text-slate-500 mt-2">Respondido el {new Date(responseDialog.response_date).toLocaleDateString('es-ES')}</p>}
+                      <p className="mt-1 text-slate-700 whitespace-pre-line">{responseDialog.response_notes}</p>
+                      {responseDialog.response_date && <p className="text-xs text-slate-500 mt-2">Respondido el {formatTimestampDate(responseDialog.response_date)}</p>}
                     </div>
                   )}
                   {isRRHH && responseDialog.status === 'pendiente' && (
@@ -470,10 +536,10 @@ export default function Requests() {
                         <Textarea value={responseNotes} onChange={(e) => setResponseNotes(e.target.value)} placeholder="Agrega comentarios sobre tu decisión..." rows={3} />
                       </div>
                       <div className="flex justify-end gap-3">
-                        <Button variant="outline" onClick={() => updateStatusMutation.mutate({ id: responseDialog.id, status: 'rechazada', notes: responseNotes })} className="text-red-600 border-red-200 hover:bg-red-50">
+                        <Button variant="outline" disabled={updateStatusMutation.isPending} onClick={() => updateStatusMutation.mutate({ id: responseDialog.id, status: 'rechazada', notes: responseNotes })} className="text-red-600 border-red-200 hover:bg-red-50">
                           <XCircle className="w-4 h-4 mr-2" />Rechazar
                         </Button>
-                        <Button onClick={() => updateStatusMutation.mutate({ id: responseDialog.id, status: 'aprobada', notes: responseNotes })} className="bg-green-600 hover:bg-green-700">
+                        <Button disabled={updateStatusMutation.isPending} onClick={() => updateStatusMutation.mutate({ id: responseDialog.id, status: 'aprobada', notes: responseNotes })} className="bg-green-600 hover:bg-green-700">
                           <CheckCircle2 className="w-4 h-4 mr-2" />Aprobar
                         </Button>
                       </div>

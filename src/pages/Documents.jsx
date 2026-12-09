@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { audienceDepartment } from '@/lib/departments';
 import { base44 } from '@/api/base44Client';
 import CompanySelector from '@/components/companies/CompanySelector';
 import CompanyBadges from '@/components/companies/CompanyBadges';
@@ -312,7 +313,7 @@ export default function Documents() {
 
   const filteredDocuments = documents.filter(doc => {
     const matchesAudience = doc.target_audience === 'todos' || 
-                           doc.target_audience === user?.department ||
+                           doc.target_audience === audienceDepartment(user?.department) ||
                            user?.role === 'admin';
     return matchesAudience;
   });

@@ -233,6 +233,9 @@ export default function AdminDashboard() {
                       <SelectItem value="all">Todos</SelectItem>
                       <SelectItem value="administrativo">Administrativo</SelectItem>
                       <SelectItem value="operativo">Operativo</SelectItem>
+                      <SelectItem value="jefe_directo">Jefe directo</SelectItem>
+                      <SelectItem value="contable">Contable</SelectItem>
+                      <SelectItem value="gestion_humana">Gestión Humana</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

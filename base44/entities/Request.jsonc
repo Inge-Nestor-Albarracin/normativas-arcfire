@@ -4,11 +4,25 @@
   "properties": {
     "employee_email": {
       "type": "string",
-      "description": "Email de la persona que solicita"
+      "description": "Email de la persona que solicita",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "employee_name": {
       "type": "string",
-      "description": "Nombre de la persona"
+      "description": "Nombre de la persona",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "request_type": {
       "type": "string",
@@ -102,7 +116,7 @@
     },
     "manager_email": {
       "type": "string",
-      "description": "Email del jefe directo de quien solicita (lo asigna el servidor)",
+      "description": "Jefe directo de quien pide (lo fija el servidor al crear)",
       "rls": {
         "create": true,
         "update": {
@@ -135,7 +149,11 @@
     "description"
   ],
   "rls": {
-    "create": true,
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
     "read": {
       "$or": [
         {

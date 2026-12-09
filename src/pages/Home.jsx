@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { departmentLabel } from '@/lib/departments';
 import { base44 } from '@/api/base44Client';
 import { fetchCompanyTrainings } from '@/api/companyContent';
 import { useQuery } from '@tanstack/react-query';
@@ -99,7 +100,7 @@ export default function Home() {
             <div className="flex items-center gap-2">
               <span className="text-sm text-slate-500">Departamento:</span>
               <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium capitalize">
-                {user.department || 'Sin asignar'}
+                {departmentLabel(user.department)}
               </span>
             </div>
           </div>

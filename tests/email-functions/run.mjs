@@ -9,7 +9,7 @@ import { state, reset } from './mock-sdk.mjs';
 
 globalThis.Deno = { env: { get: (k) => (k === 'APP_URL' ? 'https://portal.ejemplo.test' : undefined) } };
 const fns = {};
-for (const n of ['trainingReminder', 'requestNotify', 'evaluationNotify', 'evaluationReminders', 'trainingProgress', 'companyContent']) fns[n] = (await import(`./.out/${n}.mjs`)).default;
+for (const n of ['trainingReminder', 'requestNotify', 'evaluationNotify', 'evaluationReminders', 'trainingProgress', 'companyContent', 'submitRequest']) fns[n] = (await import(`./.out/${n}.mjs`)).default;
 const call = async (fn, user, body) => {
   state.user = user;
   const res = await fns[fn](new Request('http://x', { method: 'POST', body: JSON.stringify(body ?? {}) }));
@@ -387,6 +387,96 @@ await test('noticias: admin ve todas (incluidas ocultas); sin sesión → 401', 
   assert.equal((await call('companyContent', null, { action: 'news' })).status, 401);
 });
 
+// ---------- Correcciones tras las pruebas de QA ----------
+const respondDb = (extra = {}) => ({
+  User: [ADMIN, ANA],
+  CompanyAccess: [],
+  Request: [{ id: 'r9', employee_email: ANA.email, employee_name: ANA.full_name, request_type: 'vacaciones', subject: 'Vacaciones', status: 'pendiente', ...extra }],
+});
+await test('responder: aprobar guarda la respuesta y avisa; un segundo clic (rechazar) se rechaza con 409 y sin correo', async () => {
+  reset(respondDb(), null);
+  let r = await call('requestNotify', ADMIN, { request_id: 'r9', status: 'aprobada', notes: 'OK' });
+  assert.equal(r.status, 200); assert.equal(r.body.saved, true); assert.equal(r.body.sent, 1);
+  assert.equal(state.db.Request[0].status, 'aprobada'); assert.equal(state.db.Request[0].response_notes, 'OK');
+  r = await call('requestNotify', ADMIN, { request_id: 'r9', status: 'rechazada' });
+  assert.equal(r.status, 409);
+  assert.equal(state.db.Request[0].status, 'aprobada', 'la decisión no cambia');
+  assert.equal(state.outbox.length, 1, 'no sale un correo contrario');
+});
+await test('responder: si el correo falla, la respuesta queda guardada y se informa como guardada', async () => {
+  reset(respondDb(), null); state.failEmail = true;
+  const r = await call('requestNotify', ADMIN, { request_id: 'r9', status: 'rechazada' });
+  assert.equal(r.status, 200); assert.equal(r.body.saved, true); assert.equal(r.body.email_failed, true);
+  assert.equal(state.db.Request[0].status, 'rechazada');
+});
+await test('responder: estado inválido → 400; usuario normal → 403', async () => {
+  reset(respondDb(), null);
+  assert.equal((await call('requestNotify', ADMIN, { request_id: 'r9', status: 'pendiente' })).status, 400);
+  assert.equal((await call('requestNotify', ANA, { request_id: 'r9', status: 'aprobada' })).status, 403);
+  assert.equal(state.db.Request[0].status, 'pendiente');
+});
+await test('responder: saltos de línea del asunto no pasan al asunto del correo', async () => {
+  reset(respondDb({ subject: 'Vac\r\nBcc: x@y.z' }), null);
+  await call('requestNotify', ADMIN, { request_id: 'r9', status: 'aprobada' });
+  assert.ok(!/[\r\n]/.test(state.outbox[0].subject), state.outbox[0].subject);
+});
+
+const JEFA = { ...ANA, manager_email: 'jefe@empresa.test' };
+await test('crear solicitud: el servidor usa la identidad de quien la pide, no la que viene en el cuerpo', async () => {
+  reset({ User: [ADMIN, JEFA], Request: [] }, null);
+  const r = await call('submitRequest', JEFA, {
+    request_type: 'votaciones', subject: '  Votaciones  ', description: 'Certificado adjunto',
+    start_date: '2026-12-24', end_date: '', employee_email: 'otro@empresa.test', employee_name: 'Otro', manager_email: 'yo@hack.test', status: 'aprobada',
+  });
+  assert.equal(r.status, 200);
+  const saved = state.db.Request[0];
+  assert.equal(saved.employee_email, ANA.email); assert.equal(saved.employee_name, ANA.full_name);
+  assert.equal(saved.manager_email, 'jefe@empresa.test'); assert.equal(saved.status, 'pendiente');
+  assert.equal(saved.subject, 'Votaciones'); assert.equal(saved.start_date, '2026-12-24'); assert.equal(saved.end_date, '2026-12-24');
+});
+await test('crear solicitud: valida tipo, textos y fechas', async () => {
+  reset({ User: [ANA], Request: [] }, null);
+  const base = { request_type: 'vacaciones', subject: 'x', description: 'y' };
+  assert.equal((await call('submitRequest', ANA, { ...base, request_type: 'inventado' })).status, 400);
+  assert.equal((await call('submitRequest', ANA, { ...base, subject: '   ' })).status, 400);
+  assert.equal((await call('submitRequest', ANA, { ...base, description: '' })).status, 400);
+  assert.equal((await call('submitRequest', ANA, { ...base, start_date: '2026-12-26', end_date: '2026-12-24' })).status, 400);
+  assert.equal((await call('submitRequest', ANA, { ...base, start_date: '2026-02-30' })).status, 400);
+  assert.equal((await call('submitRequest', ANA, { ...base, end_date: '2026-12-24' })).status, 400, 'solo fecha fin');
+  assert.equal((await call('submitRequest', ANA, { ...base, start_date: '24/12/2026' })).status, 400);
+  assert.equal((await call('submitRequest', null, base)).status, 401);
+  assert.equal(state.db.Request.length, 0);
+  assert.equal((await call('submitRequest', ANA, base)).status, 200, 'sin fechas también vale');
+});
+
+await test('tipos de solicitud: catálogo, enum de la entidad, correo y validación del servidor coinciden', async () => {
+  const { readFileSync } = await import('node:fs');
+  const root = '../../';
+  const lib = await import(new URL(root + 'src/lib/requestTypes.js', import.meta.url).href);
+  const catalog = lib.REQUEST_TYPES.map((t) => t.value).sort();
+  const entity = JSON.parse(readFileSync(new URL(root + 'base44/entities/Request.jsonc', import.meta.url), 'utf8')).properties.request_type.enum.slice().sort();
+  const notify = readFileSync(new URL(root + 'base44/functions/requestNotify/entry.ts', import.meta.url), 'utf8');
+  const notifyKeys = [...notify.matchAll(/^\s{2}([a-z_]+): "/gm)].map((m) => m[1]).sort();
+  const submit = readFileSync(new URL(root + 'base44/functions/submitRequest/entry.ts', import.meta.url), 'utf8');
+  const submitKeys = [...submit.slice(submit.indexOf('new Set(['), submit.indexOf(']);')).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
+  assert.deepEqual(entity, catalog, 'enum de Request.jsonc');
+  assert.deepEqual(notifyKeys, catalog, 'etiquetas de requestNotify');
+  assert.deepEqual(submitKeys, catalog, 'validación de submitRequest');
+});
+
+await test('gestión humana: ve capacitaciones para administrativos', async () => {
+  const GH = { id: 'u-gh', email: 'gh@empresa.test', full_name: 'GH', role: 'user', department: 'gestion_humana' };
+  reset({
+    User: [GH],
+    CompanyAccess: [{ user_email: GH.email, access_level: 'empresa', companies: ['arcfire'] }],
+    Training: [
+      { id: 'adm', title: 'Admin', is_active: true, target_audience: 'administrativo', companies: ['arcfire'] },
+      { id: 'ope', title: 'Operativo', is_active: true, target_audience: 'operativo', companies: ['arcfire'] },
+    ],
+  }, null);
+  const r = await call('companyContent', GH, { action: 'trainings' });
+  assert.deepEqual(r.body.items.map((t) => t.id), ['adm']);
+});
 console.log(results.join('\n'));
 console.log(`\n${passed}/${results.length} pruebas OK`);
 process.exitCode = passed === results.length ? 0 : 1;

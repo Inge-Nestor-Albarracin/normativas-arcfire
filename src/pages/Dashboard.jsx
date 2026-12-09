@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { departmentLabel } from '@/lib/departments';
 import { base44 } from '@/api/base44Client';
 import { fetchCompanyTrainings } from '@/api/companyContent';
 import { useQuery } from '@tanstack/react-query';
@@ -172,7 +173,7 @@ export default function Dashboard() {
               </span>
               {user.department && !isAdmin && (
                 <span className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-full text-sm font-medium capitalize">
-                  {user.department}
+                  {departmentLabel(user.department)}
                 </span>
               )}
             </div>

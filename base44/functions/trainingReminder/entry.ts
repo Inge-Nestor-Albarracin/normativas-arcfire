@@ -43,10 +43,12 @@ async function accessFor(db: any, person: any) {
   return { all: false, companies };
 }
 
+const audienceOf = (department: unknown) => (department === 'gestion_humana' ? 'administrativo' : department);
+
 function visibleTo(training: any, person: any, access: { all: boolean; companies: string[] }) {
   if (training.is_active === false) return false;
   if (access.all) return true;
-  const audienceOk = !training.target_audience || training.target_audience === 'todos' || training.target_audience === person.department;
+  const audienceOk = !training.target_audience || training.target_audience === 'todos' || training.target_audience === audienceOf(person.department);
   const companyOk = (training.companies || []).some((c: string) => access.companies.includes(c));
   return audienceOk && companyOk;
 }
